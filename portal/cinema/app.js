@@ -1,15 +1,21 @@
 import {
     auth,
+    db,
     googleProvider,
     signInWithPopup,
     signOut,
-    onAuthStateChanged
+    onAuthStateChanged,
+    updateProfile,
+    ref,
+    get as getData,
+    set as setData
 } from './firebase-config.js';
 
 import {
     joinRoom,
     createRoom,
-    leaveRoom
+    leaveRoom,
+    updateMemberProfile
 } from './room.js';
 
 const get = id => document.getElementById(id);
@@ -20,11 +26,16 @@ const screens = {
     room: get('roomScreen')
 };
 
+let savedProfile = null;
+let currentItem = null;
+let currentSeason = 1;
+let currentEpisode = 1;
+
 function show(screen) {
-    Object.values(screens).forEach(el => {
-        if (el) el.classList.add('hidden');
+    Object.values(screens).forEach(element => {
+        if (element) element.classList.add('hidden');
     });
-    if (screens[screen]) screens[screen].classList.remove('hidden');
+    screens[screen]?.classList.remove('hidden');
 }
 
 function showError(message) {
@@ -32,38 +43,71 @@ function showError(message) {
     alert(message);
 }
 
-// AUTH
+function fallbackAvatar() {
+    return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96"><rect width="100%" height="100%" fill="#493426"/><circle cx="48" cy="36" r="18" fill="#b19b88"/><path d="M14 96c2-24 15-36 34-36s32 12 34 36" fill="#b19b88"/></svg>'
+    );
+}
+
+async function loadProfile(user) {
+    const snapshot = await getData(ref(db, `users/${user.uid}`));
+    const stored = snapshot.exists() ? snapshot.val() : {};
+    return {
+        name: stored.name || user.displayName || user.email?.split('@')[0] || 'User',
+        username: stored.username || '',
+        avatar: stored.avatar || user.photoURL || ''
+    };
+}
+
+function updateUserDisplay(profile) {
+    const avatar = get('userAvatar');
+    const name = get('userName');
+    if (avatar) {
+        avatar.src = profile.avatar || fallbackAvatar();
+        avatar.alt = profile.name || 'Profile picture';
+        avatar.onerror = () => { avatar.src = fallbackAvatar(); };
+    }
+    if (name) name.textContent = profile.name || 'User';
+}
 
 function getAuthErrorMessage(error) {
     switch (error.code) {
         case 'auth/unauthorized-domain':
-            return 'This domain is not authorized in Firebase. Add it under Authentication > Settings > Authorized domains.';
+            return 'This website domain is not authorized in Firebase. Add it under Authentication > Settings > Authorized domains.';
         case 'auth/operation-not-allowed':
-            return 'Google sign-in is disabled. Enable it under Authentication > Sign-in method.';
+            return 'Google sign-in is disabled. Enable Google under Authentication > Sign-in method.';
         case 'auth/popup-blocked':
-            return 'Popup blocked. Allow popups for this site.';
+            return 'Your browser blocked the Google sign-in popup. Allow popups for this website.';
         case 'auth/popup-closed-by-user':
-            return 'Sign-in popup closed before completing.';
+            return 'The Google sign-in window was closed before login finished.';
         case 'auth/network-request-failed':
-            return 'Network error during sign-in. Check your connection.';
+            return 'A network error interrupted Google sign-in. Check your connection.';
         default:
-            return `Sign-in failed: ${error.message || error.code || 'Unknown error'}`;
+            return `Google sign-in failed: ${error.message || error.code || 'Unknown error'}`;
     }
 }
 
-onAuthStateChanged(auth, user => {
-    if (user) {
-        const avatar = get('userAvatar');
-        const name = get('userName');
-        if (avatar) {
-            avatar.src = user.photoURL || '';
-            avatar.alt = user.displayName || 'Profile picture';
-        }
-        if (name) name.textContent = user.displayName || user.email || 'User';
-        show('lobby');
-    } else {
+// AUTHENTICATION
+
+onAuthStateChanged(auth, async user => {
+    if (!user) {
+        savedProfile = null;
         show('auth');
+        return;
     }
+    try {
+        savedProfile = await loadProfile(user);
+        updateUserDisplay(savedProfile);
+    } catch (error) {
+        console.error('Could not load profile:', error);
+        savedProfile = {
+            name: user.displayName || user.email || 'User',
+            username: '',
+            avatar: user.photoURL || ''
+        };
+        updateUserDisplay(savedProfile);
+    }
+    show('lobby');
 });
 
 get('googleBtn')?.addEventListener('click', async () => {
@@ -78,14 +122,88 @@ get('googleBtn')?.addEventListener('click', async () => {
     }
 });
 
-// SIGN OUT
-
 get('signOutBtn')?.addEventListener('click', async () => {
     try {
         await leaveRoom();
         await signOut(auth);
     } catch (error) {
         showError(`Could not sign out: ${error.message}`);
+    }
+});
+
+// PROFILE SETTINGS
+
+function setProfileStatus(message, isError = false) {
+    const status = get('profileSettingsStatus');
+    if (!status) return;
+    status.textContent = message;
+    status.style.color = isError ? '#e28b7e' : '#b19b88';
+}
+
+function openProfileSettings() {
+    if (!auth.currentUser) return;
+    const profile = savedProfile || {};
+    get('profileNameInput').value = profile.name || auth.currentUser.displayName || '';
+    get('profileUsernameInput').value = profile.username || '';
+    get('profileAvatarInput').value = profile.avatar || '';
+    const preview = get('profileAvatarPreview');
+    preview.src = profile.avatar || auth.currentUser.photoURL || fallbackAvatar();
+    preview.onerror = () => { preview.src = fallbackAvatar(); };
+    setProfileStatus('');
+    get('profileSettingsModal').classList.remove('hidden');
+}
+
+get('profileSettingsBtn')?.addEventListener('click', openProfileSettings);
+
+get('profileAvatarInput')?.addEventListener('input', event => {
+    const url = event.target.value.trim();
+    const preview = get('profileAvatarPreview');
+    preview.src = url || auth.currentUser?.photoURL || fallbackAvatar();
+    preview.onerror = () => { preview.src = fallbackAvatar(); };
+});
+
+get('saveProfileBtn')?.addEventListener('click', async () => {
+    const user = auth.currentUser;
+    if (!user) return;
+    const button = get('saveProfileBtn');
+    const name = get('profileNameInput').value.trim();
+    const username = get('profileUsernameInput').value.trim().toLowerCase();
+    const avatar = get('profileAvatarInput').value.trim();
+    if (!name || name.length > 30) {
+        setProfileStatus('Display name must be between 1 and 30 characters.', true);
+        return;
+    }
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+        setProfileStatus('Username must be 3–20 characters using lowercase letters, numbers, or underscores.', true);
+        return;
+    }
+    if (avatar) {
+        try {
+            const parsed = new URL(avatar);
+            if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Invalid protocol');
+        } catch {
+            setProfileStatus('Enter a valid image URL beginning with http:// or https://.', true);
+            return;
+        }
+    }
+    try {
+        button.disabled = true;
+        button.textContent = 'Saving...';
+        setProfileStatus('Saving profile...');
+        const profile = { name, username, avatar: avatar || '' };
+        await updateProfile(user, { displayName: name, photoURL: avatar || null });
+        await setData(ref(db, `users/${user.uid}`), profile);
+        savedProfile = profile;
+        updateUserDisplay(profile);
+        await updateMemberProfile(profile);
+        setProfileStatus('Profile saved successfully.');
+        get('profileSettingsModal').classList.add('hidden');
+    } catch (error) {
+        console.error('Profile save failed:', error);
+        setProfileStatus(`Could not save profile: ${error.message}`, true);
+    } finally {
+        button.disabled = false;
+        button.textContent = 'Save changes';
     }
 });
 
@@ -120,15 +238,15 @@ get('joinRoomBtn')?.addEventListener('click', async () => {
     }
 });
 
-// COPY CODE
+// COPY ROOM CODE
 
 get('copyCodeBtn')?.addEventListener('click', async () => {
     const code = get('roomCodeDisplay')?.textContent;
     if (!code) return;
     try {
         await navigator.clipboard.writeText(code);
-    } catch (error) {
-        showError('Could not copy room code.');
+    } catch {
+        showError('Could not copy the room code.');
     }
 });
 
@@ -188,7 +306,7 @@ function renderResults(results) {
         if (item.poster_path) {
             image.src = `https://image.tmdb.org/t/p/w92${item.poster_path}`;
             image.alt = '';
-            image.onerror = () => image.style.display = 'none';
+            image.onerror = () => { image.style.display = 'none'; };
         } else {
             image.style.display = 'none';
         }
@@ -205,18 +323,7 @@ function renderResults(results) {
     });
 }
 
-// STREAM
-
-const PROVIDERS = (type, imdbId, season, episode) => [
-    `https://vidsrc.to/embed/${type}/${imdbId}${season ? `/${season}/${episode}` : ''}`,
-    `https://vidsrc.me/embed/${type}?imdb=${imdbId}${season ? `&season=${season}&episode=${episode}` : ''}`,
-    `https://embed.su/embed/${type}/${imdbId}${season ? `/${season}/${episode}` : ''}`,
-    `https://multiembed.mov/?video_id=${imdbId}&tmdb=1${season ? `&s=${season}&e=${episode}` : ''}`,
-];
-
-let currentItem = null;
-let currentSeason = 1;
-let currentEpisode = 1;
+// STREAM — torrentio + vidsrc fallback
 
 async function loadStream(item, season = 1, episode = 1) {
     const status = get('syncStatus');
@@ -239,24 +346,57 @@ async function loadStream(item, season = 1, episode = 1) {
         if (!response.ok) throw new Error(`TMDB ${response.status}`);
         const data = await response.json();
         const imdbId = data.imdb_id;
-        if (!imdbId) { if (status) status.textContent = 'IMDb ID not found.'; return; }
+        if (!imdbId) {
+            if (status) status.textContent = 'IMDb ID not found.';
+            return;
+        }
 
-        const url = PROVIDERS(type, imdbId, type === 'tv' ? season : null, type === 'tv' ? episode : null)[0];
+        // torrentio stream fetch — gets direct stream links
+        const torrentioBase = 'https://torrentio.strem.fun/stream';
+        const torrentioPath = type === 'tv'
+            ? `${torrentioBase}/series/${imdbId}:${season}:${episode}.json`
+            : `${torrentioBase}/movie/${imdbId}.json`;
+
+        let streamUrl = null;
+
+        try {
+            const tRes = await fetch(torrentioPath);
+            if (tRes.ok) {
+                const tData = await tRes.json();
+                const streams = tData.streams || [];
+                // pick first stream with a URL
+                const best = streams.find(s => s.url);
+                if (best) streamUrl = best.url;
+            }
+        } catch (e) {
+            console.warn('Torrentio fetch failed, falling back:', e);
+        }
+
+        // fallback to vidsrc embed if torrentio has no direct url
+        if (!streamUrl) {
+            streamUrl = type === 'tv'
+                ? `https://vidsrc.to/embed/tv/${imdbId}/${season}/${episode}`
+                : `https://vidsrc.to/embed/movie/${imdbId}`;
+        }
 
         if (player) {
-            player.src = url;
+            player.src = streamUrl;
             player.classList.remove('hidden');
         }
 
         if (episodeControls && type === 'tv') {
             episodeControls.classList.remove('hidden');
-            get('seasonNum').textContent = season;
-            get('episodeNum').textContent = episode;
+            const sNum = get('seasonNum');
+            const eNum = get('episodeNum');
+            if (sNum) sNum.textContent = season;
+            if (eNum) eNum.textContent = episode;
         } else if (episodeControls) {
             episodeControls.classList.add('hidden');
         }
 
-        if (status) status.textContent = `Playing: ${item.title || item.name}${type === 'tv' ? ` S${season}E${episode}` : ''}`;
+        if (status) {
+            status.textContent = `Playing: ${item.title || item.name}${type === 'tv' ? ` S${season}E${episode}` : ''}`;
+        }
 
     } catch (error) {
         console.error(error);
@@ -313,14 +453,14 @@ async function sendChat() {
     }
 }
 
-// SYNC
+// PLAYER SYNCHRONIZATION
 
 get('syncBtn')?.addEventListener('click', async () => {
     try {
         const { syncToHost } = await import('./room.js');
         await syncToHost();
     } catch (error) {
-        showError(`Could not sync: ${error.message}`);
+        showError(`Could not synchronize player: ${error.message}`);
     }
 });
 

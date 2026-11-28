@@ -7,7 +7,8 @@ import {
     onValue,
     update,
     push,
-    remove
+    remove,
+    runTransaction
 } from './firebase-config.js';
 
 // STATE
@@ -107,7 +108,22 @@ export async function leaveRoom() {
     const user = currentUser;
 
     try {
-        await remove(ref(db, `rooms/${room}/members/${user.uid}`));
+        const membersRef = ref(db, `rooms/${room}/members`);
+
+        const result = await runTransaction(membersRef, members => {
+            if (!members) return null;
+
+            delete members[user.uid];
+
+            return Object.keys(members).length > 0
+                ? members
+                : null;
+        });
+
+        if (!result.snapshot.exists()) {
+            await remove(ref(db, `rooms/${room}`));
+        }
+
     } finally {
         stopRoomListeners();
         stopPlayerSync();
@@ -125,11 +141,8 @@ export async function leaveRoom() {
             player.style.display = 'none';
         }
 
-        const noStream = document.getElementById('noStream');
-
-        if (noStream) {
-            noStream.classList.remove('hidden');
-        }
+        document.getElementById('noStream')
+            ?.classList.remove('hidden');
     }
 }
 
@@ -147,7 +160,6 @@ export function listenRoom(code, user) {
 
     const u1 = onValue(membersRef, snap => {
         const members = snap.val() || {};
-
         const list = document.getElementById('membersList');
 
         if (!list) return;
@@ -184,7 +196,6 @@ export function listenRoom(code, user) {
 
     const u2 = onValue(chatRef, snap => {
         const messages = snap.val() || {};
-
         const box = document.getElementById('chatMessages');
 
         if (!box) return;
@@ -261,13 +272,14 @@ export function listenRoom(code, user) {
         if (stream.playing) {
             if (player.paused) {
                 player.play().catch(error => {
-                    console.warn('Playback requires user interaction:', error);
+                    console.warn(
+                        'Playback requires user interaction:',
+                        error
+                    );
                 });
             }
-        } else {
-            if (!player.paused) {
-                player.pause();
-            }
+        } else if (!player.paused) {
+            player.pause();
         }
     });
 
@@ -281,10 +293,7 @@ export function enablePlayerSync() {
 
     if (!player) return;
 
-    // Prevent duplicate listeners
     stopPlayerSync();
-
-    // PLAY
 
     const onPlay = () => {
         if (!currentRoom || shouldIgnoreSync()) return;
@@ -295,8 +304,6 @@ export function enablePlayerSync() {
         }).catch(console.error);
     };
 
-    // PAUSE
-
     const onPause = () => {
         if (!currentRoom || shouldIgnoreSync()) return;
 
@@ -305,8 +312,6 @@ export function enablePlayerSync() {
             time: player.currentTime
         }).catch(console.error);
     };
-
-    // SEEK
 
     const onSeeked = () => {
         if (!currentRoom || shouldIgnoreSync()) return;
@@ -367,13 +372,17 @@ export async function syncToHost() {
 
     player.style.display = 'block';
 
-    document.getElementById('noStream')?.classList.add('hidden');
+    document.getElementById('noStream')
+        ?.classList.add('hidden');
 
     player.currentTime = stream.time || 0;
 
     if (stream.playing) {
         player.play().catch(error => {
-            console.warn('Playback requires user interaction:', error);
+            console.warn(
+                'Playback requires user interaction:',
+                error
+            );
         });
     } else {
         player.pause();

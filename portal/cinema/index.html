@@ -1,38 +1,47 @@
 
-const favicon = document.getElementById('favicon');
-
 const originalTitle = document.title;
-const originalPath = location.pathname + location.search + location.hash;
+const originalPath =
+    location.pathname + location.search + location.hash;
 
-// Restore temporary settings when this tab is reopened.
-// sessionStorage survives refreshes but is cleared when the tab session ends.
+function getFaviconElement() {
+    let element = document.getElementById('favicon');
 
-function saveSessionSetting(key, value) {
-    sessionStorage.setItem(key, value);
+    if (!element) {
+        element = document.createElement('link');
+        element.id = 'favicon';
+        element.rel = 'icon';
+        document.head.appendChild(element);
+    }
+
+    return element;
 }
 
 function applyTabSettings() {
-    const savedTitle = sessionStorage.getItem('cinemaTabTitle');
-    const savedIcon = sessionStorage.getItem('cinemaTabIcon');
-    const savedPath = sessionStorage.getItem('cinemaLocalPath');
+    const title = sessionStorage.getItem('cinemaTabTitle');
+    const icon = sessionStorage.getItem('cinemaTabIcon');
+    const path = sessionStorage.getItem('cinemaLocalPath');
 
-    if (savedTitle) {
-        document.title = savedTitle;
+    if (title) {
+        document.title = title;
     }
 
-    if (savedIcon) {
-        favicon.href = savedIcon;
+    if (icon) {
+        getFaviconElement().href = icon;
     }
 
-    if (savedPath && location.pathname !== savedPath) {
+    if (path) {
         try {
-            history.replaceState(
-                null,
-                '',
-                savedPath
-            );
+            const target = new URL(path, location.origin);
+
+            if (target.origin === location.origin) {
+                history.replaceState(
+                    null,
+                    '',
+                    target.pathname + target.search + target.hash
+                );
+            }
         } catch (error) {
-            console.warn('Could not restore local URL:', error);
+            console.error('Could not restore local URL:', error);
         }
     }
 }
@@ -40,117 +49,134 @@ function applyTabSettings() {
 applyTabSettings();
 
 document.getElementById('saveTabSettingsBtn')
-    .addEventListener('click', async () => {
-        const title = document.getElementById('tabTitleInput')
-            .value.trim();
+    ?.addEventListener('click', async () => {
+        const title =
+            document.getElementById('tabTitleInput').value.trim();
 
-        const iconUrl = document.getElementById('tabIconUrlInput')
-            .value.trim();
+        const iconUrl =
+            document.getElementById('tabIconUrlInput').value.trim();
 
-        const pathInput = document.getElementById('localUrlInput')
-            .value.trim();
+        const pathInput =
+            document.getElementById('localUrlInput').value.trim();
 
-        const status = document.getElementById('localUrlStatus');
+        const fileInput =
+            document.getElementById('tabIconFileInput');
+
+        const status =
+            document.getElementById('localUrlStatus');
 
         let icon = iconUrl;
 
-        const file = document.getElementById('tabIconFileInput')
-            .files[0];
+        const file = fileInput?.files?.[0];
 
         if (file) {
             if (file.size > 1024 * 1024) {
-                alert('Icon must be smaller than 1 MB.');
+                status.textContent = 'Icon must be smaller than 1 MB.';
                 return;
             }
 
             if (!file.type.startsWith('image/')) {
-                alert('Please select an image file.');
+                status.textContent = 'Please select an image file.';
                 return;
             }
 
-            icon = await new Promise((resolve, reject) => {
-                const reader = new FileReader();
+            try {
+                icon = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
 
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = reject;
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
 
-                reader.readAsDataURL(file);
-            });
+                    reader.readAsDataURL(file);
+                });
+            } catch {
+                status.textContent = 'Could not read the selected image.';
+                return;
+            }
+        }
+
+        if (icon && !icon.startsWith('data:image/') &&
+            !/^https?:\/\//i.test(icon)) {
+            status.textContent = 'Please enter a valid image URL.';
+            return;
+        }
+
+        if (pathInput) {
+            let target;
+
+            try {
+                target = new URL(pathInput, location.origin);
+            } catch {
+                status.textContent = 'Invalid local address.';
+                return;
+            }
+
+            if (target.origin !== location.origin) {
+                status.textContent =
+                    'You can only change the local address on this website.';
+                return;
+            }
+
+            const newPath =
+                target.pathname + target.search + target.hash;
+
+            try {
+                history.replaceState(null, '', newPath);
+                sessionStorage.setItem('cinemaLocalPath', newPath);
+            } catch (error) {
+                status.textContent =
+                    'Could not change the local address.';
+                console.error(error);
+                return;
+            }
         }
 
         if (title) {
             document.title = title;
-            saveSessionSetting('cinemaTabTitle', title);
+            sessionStorage.setItem('cinemaTabTitle', title);
         }
 
         if (icon) {
-            favicon.href = icon;
-            saveSessionSetting('cinemaTabIcon', icon);
+            getFaviconElement().href = icon;
+            sessionStorage.setItem('cinemaTabIcon', icon);
         }
 
-        if (pathInput) {
-            try {
-                const target = new URL(pathInput, location.origin);
-
-                if (target.origin !== location.origin) {
-                    status.textContent =
-                        'Only local paths on this website are allowed.';
-                    status.className =
-                        'status-message status-error';
-                    return;
-                }
-
-                history.replaceState(
-                    null,
-                    '',
-                    target.pathname + target.search + target.hash
-                );
-
-                saveSessionSetting(
-                    'cinemaLocalPath',
-                    target.pathname + target.search + target.hash
-                );
-
-                status.textContent = 'Local address updated.';
-                status.className =
-                    'status-message status-success';
-
-            } catch (error) {
-                status.textContent = 'Invalid address.';
-                status.className =
-                    'status-message status-error';
-                return;
-            }
-        }
+        status.textContent = 'Settings saved.';
 
         document.getElementById('tabSettingsModal')
-            .classList.add('hidden');
+            ?.classList.add('hidden');
     });
 
-// RESET
+// Reset settings
 
 document.getElementById('resetTabSettingsBtn')
-    .addEventListener('click', () => {
+    ?.addEventListener('click', () => {
         sessionStorage.removeItem('cinemaTabTitle');
         sessionStorage.removeItem('cinemaTabIcon');
         sessionStorage.removeItem('cinemaLocalPath');
 
         document.title = originalTitle;
-        favicon.removeAttribute('href');
 
-        history.replaceState(
-            null,
-            '',
-            originalPath
-        );
+        const favicon = document.getElementById('favicon');
 
-        document.getElementById('tabTitleInput').value = originalTitle;
+        if (favicon) {
+            favicon.remove();
+        }
+
+        history.replaceState(null, '', originalPath);
+
+        document.getElementById('tabTitleInput').value =
+            originalTitle;
+
         document.getElementById('tabIconUrlInput').value = '';
-        document.getElementById('tabIconFileInput').value = '';
-        document.getElementById('localUrlInput').value = originalPath;
 
-        const status = document.getElementById('localUrlStatus');
+        document.getElementById('tabIconFileInput').value = '';
+
+        document.getElementById('localUrlInput').value =
+            originalPath;
+
+        const status =
+            document.getElementById('localUrlStatus');
 
         status.textContent = 'Settings reset.';
-        status.className = 'status-message status-success';
     });

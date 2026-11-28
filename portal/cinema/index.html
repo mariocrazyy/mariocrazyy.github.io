@@ -679,13 +679,30 @@
                     <div id="searchResults" class="search-results hidden"></div>
                 </div>
 
-                <div class="player-container">
-                    <video id="videoPlayer" class="hidden" controls playsinline></video>
-                    <div id="noStream" class="no-stream">
-                        <strong>Nothing playing</strong>
-                        <span>Search for a movie or TV show to get started.</span>
-                    </div>
-                </div>
+                <div class="watch-layout">
+
+<aside id="episodeSidebar" class="episode-sidebar hidden">
+        <h3>Episodes</h3>
+
+        <select id="seasonSelect" class="input">
+            <option value="">Select season</option>
+        </select>
+
+        <div id="episodeList" class="episode-list">
+            <span class="muted">Select a season.</span>
+        </div>
+    </aside>
+
+    <div class="player-container">
+        <video id="videoPlayer" class="hidden" controls playsinline></video>
+
+        <div id="noStream" class="no-stream">
+            <strong>Nothing playing</strong>
+            <span>Search for a movie or TV show to get started.</span>
+        </div>
+    </div>
+
+</div>
 
                 <div class="player-controls">
                     <span id="syncStatus" class="sync-status">Waiting for playback...</span>

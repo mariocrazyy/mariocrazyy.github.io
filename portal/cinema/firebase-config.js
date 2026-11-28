@@ -23,7 +23,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
 const firebaseConfig = {
-    apiKey: "AIzaSyBGEa0nP_OZhOYSkv1x3Ra7ZTmR8HniYE",
+    apiKey: "AIzaSyBGEa0nP_OZhOYSkv1x3Ra7ZTmR8HniYE4",
     authDomain: "cinema-9faf8.firebaseapp.com",
     databaseURL: "https://cinema-9faf8-default-rtdb.firebaseio.com",
     projectId: "cinema-9faf8",

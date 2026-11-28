@@ -35,6 +35,8 @@ let selectedAvatar = '';
 let currentItem = null;
 let currentSeason = 1;
 let currentEpisode = 1;
+let currentSeasons = [];
+let currentEpisodes = [];
 
 function show(screen) {
     Object.values(screens).forEach(element => {
@@ -116,8 +118,6 @@ async function isUsernameAvailable(username, currentUid) {
     return snapshot.val() === currentUid;
 }
 
-// Atomically claims a username.
-// A username already owned by another user cannot be claimed.
 async function reserveUsername(username, uid) {
     const result = await runTransaction(
         ref(db, `usernames/${username}`),
@@ -135,7 +135,6 @@ async function reserveUsername(username, uid) {
     }
 }
 
-// Remove an old username only if it still belongs to this user.
 async function releaseOldUsername(username, uid) {
     if (!username) return;
 
@@ -333,7 +332,6 @@ get('profileUsernameInput')?.addEventListener('input', event => {
                 auth.currentUser?.uid
             );
 
-            // Ignore outdated checks if the input changed.
             if (
                 get('profileUsernameInput')?.value.trim().toLowerCase()
                 !== username
@@ -426,22 +424,16 @@ get('saveProfileBtn')?.addEventListener('click', async () => {
         avatar
     };
 
-    let usernameClaimed = false;
-
     try {
         setProfileStatus('Checking username...');
 
-        // Reserve the username using an atomic transaction.
         await reserveUsername(username, user.uid);
-        usernameClaimed = true;
 
         setProfileStatus('Saving profile...');
 
-        // Update the user record without deleting other existing fields.
         try {
             await updateData(ref(db, `users/${user.uid}`), profile);
         } catch (error) {
-            // Release a newly claimed username if saving the profile failed.
             if (username !== oldUsername) {
                 try {
                     await releaseOldUsername(username, user.uid);
@@ -453,7 +445,6 @@ get('saveProfileBtn')?.addEventListener('click', async () => {
             throw error;
         }
 
-        // Update Firebase Authentication profile.
         try {
             await updateProfile(user, {
                 displayName: name,
@@ -462,11 +453,9 @@ get('saveProfileBtn')?.addEventListener('click', async () => {
                     : null
             });
         } catch (error) {
-            // The Realtime Database profile has already been saved.
             console.warn('Firebase Auth profile update failed:', error);
         }
 
-        // Release the previous username after the new profile is saved.
         if (oldUsername && oldUsername !== username) {
             try {
                 await releaseOldUsername(oldUsername, user.uid);
@@ -478,7 +467,6 @@ get('saveProfileBtn')?.addEventListener('click', async () => {
         savedProfile = profile;
         updateUserDisplay(profile);
 
-        // Update the user's room profile if they are currently in a room.
         try {
             await updateMemberProfile(profile);
         } catch (error) {
@@ -486,7 +474,6 @@ get('saveProfileBtn')?.addEventListener('click', async () => {
         }
 
         setProfileStatus('Profile saved successfully.');
-
         get('profileSettingsModal')?.classList.add('hidden');
 
     } catch (error) {
@@ -647,18 +634,247 @@ function renderResults(results) {
         details.append(title, subtitle);
         result.append(image, details);
 
-        result.addEventListener('click', () => loadStream(item));
+        result.addEventListener('click', () => selectTitle(item));
 
         box.appendChild(result);
     });
 }
+
+// TV SHOW SEASONS AND EPISODES
+
+async function selectTitle(item) {
+    currentItem = item;
+    currentSeason = 1;
+    currentEpisode = 1;
+
+    get('searchResults')?.classList.add('hidden');
+
+    const sidebar = get('episodeSidebar');
+    const seasonSelect = get('seasonSelect');
+    const episodeList = get('episodeList');
+
+    if (item.media_type !== 'tv') {
+        sidebar?.classList.add('hidden');
+
+        if (seasonSelect) {
+            seasonSelect.replaceChildren();
+        }
+
+        if (episodeList) {
+            episodeList.replaceChildren();
+        }
+
+        currentSeasons = [];
+        currentEpisodes = [];
+
+        await loadStream(item);
+        return;
+    }
+
+    sidebar?.classList.remove('hidden');
+
+    if (seasonSelect) {
+        seasonSelect.disabled = true;
+        seasonSelect.replaceChildren();
+
+        const loadingOption = document.createElement('option');
+        loadingOption.textContent = 'Loading seasons...';
+        loadingOption.value = '';
+        seasonSelect.appendChild(loadingOption);
+    }
+
+    if (episodeList) {
+        episodeList.textContent = 'Loading seasons...';
+    }
+
+    try {
+        const response = await fetch(
+            `https://api.themoviedb.org/3/tv/${item.id}?api_key=${TMDB_KEY}`
+        );
+
+        if (!response.ok) {
+            throw new Error(`TMDB returned HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        currentSeasons = (data.seasons || []).filter(
+            season => season.season_number > 0 && season.episode_count > 0
+        );
+
+        if (!currentSeasons.length) {
+            if (episodeList) {
+                episodeList.textContent = 'No seasons found.';
+            }
+
+            if (seasonSelect) {
+                seasonSelect.disabled = true;
+            }
+
+            return;
+        }
+
+        if (seasonSelect) {
+            seasonSelect.replaceChildren();
+
+            currentSeasons.forEach(season => {
+                const option = document.createElement('option');
+
+                option.value = season.season_number;
+                option.textContent = season.name || `Season ${season.season_number}`;
+
+                seasonSelect.appendChild(option);
+            });
+
+            seasonSelect.disabled = false;
+        }
+
+        const firstSeason = currentSeasons[0];
+
+        currentSeason = firstSeason.season_number;
+
+        if (seasonSelect) {
+            seasonSelect.value = String(currentSeason);
+        }
+
+        await loadSeasonEpisodes(item, currentSeason, true);
+
+    } catch (error) {
+        console.error('Could not load TV seasons:', error);
+
+        if (episodeList) {
+            episodeList.textContent = 'Could not load seasons. Try again.';
+        }
+
+        if (seasonSelect) {
+            seasonSelect.disabled = true;
+        }
+
+        const status = get('syncStatus');
+
+        if (status) {
+            status.textContent = 'Could not load TV show seasons.';
+        }
+    }
+}
+
+async function loadSeasonEpisodes(item, seasonNumber, autoPlay = true) {
+    const episodeList = get('episodeList');
+    const seasonSelect = get('seasonSelect');
+
+    if (!item || item.media_type !== 'tv') return;
+
+    currentSeason = Number(seasonNumber);
+    currentEpisodes = [];
+
+    if (episodeList) {
+        episodeList.textContent = 'Loading episodes...';
+    }
+
+    try {
+        const response = await fetch(
+            `https://api.themoviedb.org/3/tv/${item.id}/season/${currentSeason}?api_key=${TMDB_KEY}`
+        );
+
+        if (!response.ok) {
+            throw new Error(`TMDB returned HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        currentEpisodes = data.episodes || [];
+
+        if (!currentEpisodes.length) {
+            if (episodeList) {
+                episodeList.textContent = 'No episodes found.';
+            }
+
+            return;
+        }
+
+        renderEpisodes(currentEpisodes, currentSeason);
+
+        if (autoPlay) {
+            const firstEpisode = currentEpisodes[0];
+
+            currentEpisode = firstEpisode.episode_number;
+
+            await loadStream(
+                item,
+                currentSeason,
+                currentEpisode
+            );
+        }
+
+    } catch (error) {
+        console.error('Could not load episodes:', error);
+
+        if (episodeList) {
+            episodeList.textContent = 'Could not load episodes.';
+        }
+
+        const status = get('syncStatus');
+
+        if (status) {
+            status.textContent = 'Could not load episodes.';
+        }
+    }
+}
+
+function renderEpisodes(episodes, seasonNumber) {
+    const episodeList = get('episodeList');
+
+    if (!episodeList) return;
+
+    episodeList.replaceChildren();
+
+    episodes.forEach(episode => {
+        const button = document.createElement('button');
+
+        button.type = 'button';
+        button.className = 'episode-item';
+        button.dataset.episodeNumber = episode.episode_number;
+
+        const number = document.createElement('strong');
+        number.textContent = `Episode ${episode.episode_number}`;
+
+        const title = document.createElement('span');
+        title.textContent = episode.name || 'Untitled episode';
+
+        const details = document.createElement('small');
+        details.textContent = episode.runtime
+            ? `${episode.runtime} min`
+            : '';
+
+        button.append(number, title, details);
+
+        button.addEventListener('click', () => {
+            if (!currentItem) return;
+
+            loadStream(
+                currentItem,
+                seasonNumber,
+                episode.episode_number
+            );
+        });
+
+        episodeList.appendChild(button);
+    });
+}
+
+get('seasonSelect')?.addEventListener('change', event => {
+    const seasonNumber = Number(event.target.value);
+
+    if (!currentItem || !seasonNumber) return;
+
+    loadSeasonEpisodes(currentItem, seasonNumber, true);
+});
 
 // STREAM
 
 async function loadStream(item, season = 1, episode = 1) {
     const status = get('syncStatus');
     const player = get('videoPlayer');
-    const episodeControls = get('episodeControls');
 
     get('searchResults')?.classList.add('hidden');
 
@@ -724,20 +940,30 @@ async function loadStream(item, season = 1, episode = 1) {
             player.classList.remove('hidden');
         }
 
-        if (episodeControls && type === 'tv') {
-            episodeControls.classList.remove('hidden');
+        const noStream = get('noStream');
 
-            const sNum = get('seasonNum');
-            const eNum = get('episodeNum');
+        if (noStream) {
+            noStream.classList.add('hidden');
+        }
 
-            if (sNum) sNum.textContent = season;
-            if (eNum) eNum.textContent = episode;
-        } else if (episodeControls) {
-            episodeControls.classList.add('hidden');
+        // Highlight the currently selected episode.
+
+        if (type === 'tv') {
+            get('episodeSidebar')?.classList.remove('hidden');
+
+            get('episodeList')?.querySelectorAll('.episode-item').forEach(button => {
+                button.classList.toggle(
+                    'active',
+                    Number(button.dataset.episodeNumber) === Number(episode)
+                );
+            });
+        } else {
+            get('episodeSidebar')?.classList.add('hidden');
         }
 
         if (status) {
-            status.textContent = `Playing: ${item.title || item.name}${type === 'tv' ? ` S${season}E${episode}` : ''}`;
+            status.textContent =
+                `Playing: ${item.title || item.name}${type === 'tv' ? ` S${season}E${episode}` : ''}`;
         }
 
     } catch (error) {
@@ -748,46 +974,6 @@ async function loadStream(item, season = 1, episode = 1) {
         }
     }
 }
-
-// EPISODE CONTROLS
-
-get('prevEpBtn')?.addEventListener('click', () => {
-    if (!currentItem) return;
-
-    if (currentEpisode > 1) {
-        currentEpisode--;
-    } else if (currentSeason > 1) {
-        currentSeason--;
-        currentEpisode = 1;
-    }
-
-    loadStream(currentItem, currentSeason, currentEpisode);
-});
-
-get('nextEpBtn')?.addEventListener('click', () => {
-    if (!currentItem) return;
-
-    currentEpisode++;
-    loadStream(currentItem, currentSeason, currentEpisode);
-});
-
-get('prevSeasonBtn')?.addEventListener('click', () => {
-    if (!currentItem || currentSeason <= 1) return;
-
-    currentSeason--;
-    currentEpisode = 1;
-
-    loadStream(currentItem, currentSeason, currentEpisode);
-});
-
-get('nextSeasonBtn')?.addEventListener('click', () => {
-    if (!currentItem) return;
-
-    currentSeason++;
-    currentEpisode = 1;
-
-    loadStream(currentItem, currentSeason, currentEpisode);
-});
 
 // CHAT
 

@@ -75,21 +75,58 @@ export function listenRoom(code, user) {
     });
     unsubscribers.push(u2);
 
-    // stream sync
+    // stream sync — everyone controls
+    let isSyncing = false;
     const streamRef = ref(db, `rooms/${code}/stream`);
     const u3 = onValue(streamRef, snap => {
         const stream = snap.val();
         if (!stream || !stream.url) return;
         const player = document.getElementById('videoPlayer');
+
         if (player.src !== stream.url) {
             player.src = stream.url;
             document.getElementById('noStream').classList.add('hidden');
             player.classList.remove('hidden');
         }
+
+        const diff = Math.abs(player.currentTime - (stream.time || 0));
+        isSyncing = true;
+        if (diff > 2) player.currentTime = stream.time || 0;
         if (stream.playing && player.paused) player.play();
         if (!stream.playing && !player.paused) player.pause();
+        setTimeout(() => { isSyncing = false; }, 500);
     });
     unsubscribers.push(u3);
+}
+
+export function enablePlayerSync() {
+    const player = document.getElementById('videoPlayer');
+
+    player.addEventListener('play', () => {
+        if (!currentRoom) return;
+        update(ref(db, `rooms/${currentRoom}/stream`), {
+            playing: true,
+            time: player.currentTime,
+            updatedAt: Date.now()
+        });
+    });
+
+    player.addEventListener('pause', () => {
+        if (!currentRoom) return;
+        update(ref(db, `rooms/${currentRoom}/stream`), {
+            playing: false,
+            time: player.currentTime,
+            updatedAt: Date.now()
+        });
+    });
+
+    player.addEventListener('seeked', () => {
+        if (!currentRoom) return;
+        update(ref(db, `rooms/${currentRoom}/stream`), {
+            time: player.currentTime,
+            updatedAt: Date.now()
+        });
+    });
 }
 
 export async function syncPlay(url, time) {

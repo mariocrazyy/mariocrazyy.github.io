@@ -734,6 +734,10 @@
             $('tabSettingsModal').classList.remove('hidden');
         });
 
+        $('profileSettingsBtn').addEventListener('click', () => {
+            $('profileSettingsModal').classList.remove('hidden');
+        });
+
         $('closeTabSettings').addEventListener('click', () => closeModal('tabSettingsModal'));
         $('closeTabSettingsBottom').addEventListener('click', () => closeModal('tabSettingsModal'));
         $('closeProfileSettings').addEventListener('click', () => closeModal('profileSettingsModal'));

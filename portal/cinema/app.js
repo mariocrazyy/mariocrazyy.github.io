@@ -65,8 +65,7 @@ document.getElementById('searchInput').addEventListener('keydown', e => {
     if (e.key === 'Enter') searchTitles();
 });
 
-// FILL: get free TMDB key at https://www.themoviedb.org/settings/api
-const TMDB_KEY = 'FILL_TMDB_API_KEY';
+const TMDB_KEY = '72a4d3f43b6f0c1453951bb8e831d70e';
 
 async function searchTitles() {
     const q = document.getElementById('searchInput').value.trim();
@@ -105,8 +104,7 @@ async function loadStream(item) {
     const imdbId = extData.imdb_id;
     if (!imdbId) { document.getElementById('syncStatus').textContent = 'No stream found'; return; }
 
-    // FILL: replace FILL_RD_KEY with Real-Debrid API key, or remove realdebrid=FILL_RD_KEY/ for no RD
-    const streamRes = await fetch(`https://torrentio.strem.fun/realdebrid=FILL_RD_KEY/stream/${type}/${imdbId}.json`);
+    const streamRes = await fetch(`https://torrentio.strem.fun/stream/${type}/${imdbId}.json`);
     const streamData = await streamRes.json();
     const streams = streamData.streams || [];
     if (!streams.length) { document.getElementById('syncStatus').textContent = 'No stream found'; return; }

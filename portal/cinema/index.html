@@ -595,6 +595,67 @@
         .room-heading { gap: 8px; flex-wrap: wrap; }
         .room-heading h2 { width: 100%; }
     }
+    .watch-layout {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+}
+
+.episode-sidebar {
+    width: 190px;
+    min-width: 190px;
+    max-height: 100%;
+    padding: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-y: auto;
+}
+
+.episode-sidebar h3 {
+    margin-bottom: 12px;
+    font-size: 15px;
+}
+
+.episode-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 12px;
+}
+
+.episode-item {
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.episode-item:hover,
+.episode-item.active {
+    background: var(--accent);
+}
+
+.watch-layout .player-container {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .watch-layout {
+        flex-direction: column;
+    }
+
+    .episode-sidebar {
+        width: 100%;
+        min-width: 0;
+        max-height: 220px;
+    }
+}
 </style>
 
 </head>

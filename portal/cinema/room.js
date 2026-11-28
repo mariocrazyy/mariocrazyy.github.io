@@ -1,3 +1,4 @@
+
 import {
     db,
     ref,
@@ -14,6 +15,7 @@ import {
 
 let currentRoom = null;
 let currentUser = null;
+let currentProfile = {};
 
 let unsubscribers = [];
 let playerSyncHandlers = [];
@@ -55,11 +57,23 @@ function updateStream(data) {
     });
 }
 
+async function getUserProfile(user) {
+    const snapshot = await get(ref(db, `users/${user.uid}`));
+    const saved = snapshot.val() || {};
+
+    return {
+        name: saved.name || user.displayName || 'Guest',
+        username: saved.username || '',
+        avatar: saved.avatar || user.photoURL || ''
+    };
+}
+
 // CREATE ROOM
 
 export async function createRoom(code, user) {
     currentRoom = code;
     currentUser = user;
+    currentProfile = await getUserProfile(user);
 
     await set(ref(db, `rooms/${code}`), {
         host: user.uid,
@@ -73,29 +87,44 @@ export async function createRoom(code, user) {
     });
 
     await set(ref(db, `rooms/${code}/members/${user.uid}`), {
-        name: user.displayName || 'Guest',
-        avatar: user.photoURL || ''
+        ...currentProfile
     });
 }
 
 // JOIN ROOM
 
 export async function joinRoom(code, user) {
-    const snap = await get(ref(db, `rooms/${code}`));
+    const snapshot = await get(ref(db, `rooms/${code}`));
 
-    if (!snap.exists()) {
+    if (!snapshot.exists()) {
         return false;
     }
 
     currentRoom = code;
     currentUser = user;
+    currentProfile = await getUserProfile(user);
 
     await set(ref(db, `rooms/${code}/members/${user.uid}`), {
-        name: user.displayName || 'Guest',
-        avatar: user.photoURL || ''
+        ...currentProfile
     });
 
     return true;
+}
+
+// UPDATE PROFILE IN CURRENT ROOM
+
+export async function updateMemberProfile(profile) {
+    currentProfile = {
+        ...currentProfile,
+        ...profile
+    };
+
+    if (!currentRoom || !currentUser) return;
+
+    await update(
+        ref(db, `rooms/${currentRoom}/members/${currentUser.uid}`),
+        currentProfile
+    );
 }
 
 // LEAVE ROOM
@@ -129,6 +158,7 @@ export async function leaveRoom() {
 
         currentRoom = null;
         currentUser = null;
+        currentProfile = {};
         suppressSyncUntil = 0;
 
         const player = document.getElementById('videoPlayer');
@@ -157,8 +187,8 @@ export function listenRoom(code, user) {
 
     const membersRef = ref(db, `rooms/${code}/members`);
 
-    const u1 = onValue(membersRef, snap => {
-        const members = snap.val() || {};
+    const u1 = onValue(membersRef, snapshot => {
+        const members = snapshot.val() || {};
         const list = document.getElementById('membersList');
 
         if (!list) return;
@@ -168,11 +198,28 @@ export function listenRoom(code, user) {
         Object.values(members).forEach(member => {
             const li = document.createElement('li');
 
+            li.style.display = 'flex';
+            li.style.alignItems = 'center';
+            li.style.gap = '10px';
+
             if (member.avatar) {
                 const img = document.createElement('img');
 
                 img.src = member.avatar;
                 img.alt = '';
+                img.width = 32;
+                img.height = 32;
+
+                img.style.width = '32px';
+                img.style.height = '32px';
+                img.style.minWidth = '32px';
+                img.style.minHeight = '32px';
+                img.style.maxWidth = '32px';
+                img.style.maxHeight = '32px';
+                img.style.objectFit = 'cover';
+                img.style.borderRadius = '50%';
+                img.style.flexShrink = '0';
+
                 img.onerror = () => img.remove();
 
                 li.appendChild(img);
@@ -180,7 +227,9 @@ export function listenRoom(code, user) {
 
             const name = document.createElement('span');
 
-            name.textContent = member.name || 'Guest';
+            name.textContent = member.username
+                ? `@${member.username}`
+                : member.name || 'Guest';
 
             li.appendChild(name);
             list.appendChild(li);
@@ -193,8 +242,8 @@ export function listenRoom(code, user) {
 
     const chatRef = ref(db, `rooms/${code}/chat`);
 
-    const u2 = onValue(chatRef, snap => {
-        const messages = snap.val() || {};
+    const u2 = onValue(chatRef, snapshot => {
+        const messages = snapshot.val() || {};
         const box = document.getElementById('chatMessages');
 
         if (!box) return;
@@ -206,20 +255,19 @@ export function listenRoom(code, user) {
 
         sortedMessages.forEach(message => {
             const div = document.createElement('div');
-
             div.className = 'chat-msg';
 
             const name = document.createElement('strong');
 
-            name.textContent = (message.name || 'Guest') + ':';
+            name.textContent = (message.username
+                ? `@${message.username}`
+                : message.name || 'Guest') + ':';
 
             const text = document.createTextNode(
                 ' ' + (message.text || '')
             );
 
-            div.appendChild(name);
-            div.appendChild(text);
-
+            div.append(name, text);
             box.appendChild(div);
         });
 
@@ -232,8 +280,8 @@ export function listenRoom(code, user) {
 
     const streamRef = ref(db, `rooms/${code}/stream`);
 
-    const u3 = onValue(streamRef, snap => {
-        const stream = snap.val();
+    const u3 = onValue(streamRef, snapshot => {
+        const stream = snapshot.val();
 
         if (!stream || !stream.url) return;
 
@@ -253,16 +301,10 @@ export function listenRoom(code, user) {
         }
 
         player.style.display = 'block';
-
-        if (noStream) {
-            noStream.classList.add('hidden');
-        }
+        noStream?.classList.add('hidden');
 
         const targetTime = stream.time || 0;
-
-        const difference = Math.abs(
-            player.currentTime - targetTime
-        );
+        const difference = Math.abs(player.currentTime - targetTime);
 
         if (difference > 2) {
             player.currentTime = targetTime;
@@ -271,10 +313,7 @@ export function listenRoom(code, user) {
         if (stream.playing) {
             if (player.paused) {
                 player.play().catch(error => {
-                    console.warn(
-                        'Playback requires user interaction:',
-                        error
-                    );
+                    console.warn('Playback requires user interaction:', error);
                 });
             }
         } else if (!player.paused) {
@@ -350,11 +389,11 @@ export async function syncPlay(url, time = 0) {
 export async function syncToHost() {
     if (!currentRoom) return;
 
-    const snap = await get(
+    const snapshot = await get(
         ref(db, `rooms/${currentRoom}/stream`)
     );
 
-    const stream = snap.val();
+    const stream = snapshot.val();
 
     if (!stream || !stream.url) return;
 
@@ -378,10 +417,7 @@ export async function syncToHost() {
 
     if (stream.playing) {
         player.play().catch(error => {
-            console.warn(
-                'Playback requires user interaction:',
-                error
-            );
+            console.warn('Playback requires user interaction:', error);
         });
     } else {
         player.pause();
@@ -398,7 +434,8 @@ export async function sendMessage(text) {
     if (!message) return;
 
     await push(ref(db, `rooms/${currentRoom}/chat`), {
-        name: currentUser.displayName || 'Guest',
+        name: currentProfile.name || currentUser.displayName || 'Guest',
+        username: currentProfile.username || '',
         text: message,
         at: Date.now()
     });

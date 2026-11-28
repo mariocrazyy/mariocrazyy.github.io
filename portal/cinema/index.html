@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cinema</title>
+
     <style>
         *, *::before, *::after {
             box-sizing: border-box;
@@ -151,7 +152,6 @@
         /* ROOM */
 
         #roomScreen {
-            display: flex;
             align-items: stretch;
             min-height: 100vh;
         }
@@ -452,6 +452,7 @@
         }
     </style>
 </head>
+
 <body>
 
     <!-- AUTH -->
@@ -506,7 +507,6 @@
     <div id="roomScreen" class="screen hidden">
         <div class="room-layout">
 
-            <!-- PLAYER SECTION -->
             <div class="player-section">
 
                 <div class="room-header">
@@ -555,7 +555,6 @@
 
             </div>
 
-            <!-- CHAT SECTION -->
             <div class="chat-section">
 
                 <div class="members-bar">
@@ -582,7 +581,14 @@
         </div>
     </div>
 
-    <script type="module" src="app.js"></script>
+    <!-- Visible if JavaScript fails to initialize -->
+    <noscript>
+        <div style="padding: 20px; color: white; text-align: center;">
+            JavaScript must be enabled to use Cinema.
+        </div>
+    </noscript>
+
+    <script type="module" src="./app.js"></script>
 
 </body>
 </html>

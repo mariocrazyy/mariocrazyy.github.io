@@ -36,7 +36,7 @@ function showError(message) {
     alert(message);
 }
 
-// Authentication
+// AUTHENTICATION
 
 function getAuthErrorMessage(error) {
     switch (error.code) {
@@ -102,7 +102,7 @@ get('googleBtn')?.addEventListener('click', async () => {
     }
 });
 
-// Sign out
+// SIGN OUT
 
 get('signOutBtn')?.addEventListener('click', async () => {
     try {
@@ -113,7 +113,7 @@ get('signOutBtn')?.addEventListener('click', async () => {
     }
 });
 
-// Create room
+// CREATE ROOM
 
 get('createRoomBtn')?.addEventListener('click', async () => {
     const user = auth.currentUser;
@@ -134,7 +134,7 @@ get('createRoomBtn')?.addEventListener('click', async () => {
     }
 });
 
-// Join room
+// JOIN ROOM
 
 get('joinRoomBtn')?.addEventListener('click', async () => {
     const code = get('roomCodeInput')?.value.trim().toUpperCase();
@@ -155,7 +155,7 @@ get('joinRoomBtn')?.addEventListener('click', async () => {
     }
 });
 
-// Copy room code
+// COPY ROOM CODE
 
 get('copyCodeBtn')?.addEventListener('click', async () => {
     const code = get('roomCodeDisplay')?.textContent;
@@ -169,7 +169,7 @@ get('copyCodeBtn')?.addEventListener('click', async () => {
     }
 });
 
-// Leave room
+// LEAVE ROOM
 
 get('leaveRoomBtn')?.addEventListener('click', async () => {
     try {
@@ -284,7 +284,7 @@ function renderResults(results) {
     });
 }
 
-// PLAYBACK PROVIDER PLACEHOLDER
+// PLAYBACK PROVIDER
 
 async function loadStream(item) {
     const status = get('syncStatus');
@@ -314,24 +314,19 @@ async function loadStream(item) {
             return;
         }
 
-        // ==========================================
-        // TORRENTIO INTEGRATION PLACEHOLDER
-        // ==========================================
-        //
+        // >>> TORRENTIO HOSTER LINK GOES HERE <<<
+        // Replace this placeholder with your authorized provider URL.
+        const torrentioUrl = 'https://torrentio.strem.fun/stream/${type}/${imdbId}.json';
+        // >>> END TORRENTIO PLACEHOLDER <<<
+
         // Selected item: item
-        // Media type:    type
-        // IMDb ID:       imdbId
-        //
-        // Add your authorized playback provider here.
-        //
-        // Expected playback URL variable:
-        // const playbackUrl = '';
-        //
-        // ==========================================
+        // Media type: type
+        // IMDb ID: imdbId
+        // Host provider URL placeholder: torrentioUrl
 
         if (status) {
             status.textContent =
-                `Selected: ${item.title || item.name} (${imdbId}). Playback provider not configured.`;
+                `Selected: ${item.title || item.name} (${imdbId}). Hoster placeholder: ${torrentioUrl}`;
         }
 
     } catch (error) {

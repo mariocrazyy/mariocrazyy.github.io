@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinema</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="authScreen" class="screen">
+    <div class="auth-box">
+        <h1>🎬 Cinema</h1>
+        <p>Sign in to create or join a room</p>
+        <button id="googleBtn" class="btn-google">
+            <img src="https://www.google.com/favicon.ico" width="18"> Sign in with Google
+        </button>
+    </div>
+</div>
+
+<!-- LOBBY SCREEN -->
+<div id="lobbyScreen" class="screen hidden">
+    <div class="lobby-box">
+        <div class="user-bar">
+            <img id="userAvatar" src="" alt="">
+            <span id="userName"></span>
+            <button id="signOutBtn" class="btn-sm">Sign out</button>
+        </div>
+        <h2>🎬 Cinema</h2>
+        <div class="lobby-actions">
+            <button id="createRoomBtn" class="btn-primary">Create Room</button>
+            <div class="divider">or</div>
+            <div class="join-row">
+                <input id="roomCodeInput" type="text" placeholder="Enter room code" maxlength="6">
+                <button id="joinRoomBtn" class="btn-primary">Join</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ROOM SCREEN -->
+<div id="roomScreen" class="screen hidden">
+    <div class="room-layout">
+        <!-- player -->
+        <div class="player-section">
+            <div class="room-header">
+                <span>Room: <strong id="roomCodeDisplay"></strong></span>
+                <button id="copyCodeBtn" class="btn-sm">Copy Code</button>
+                <button id="leaveRoomBtn" class="btn-sm">Leave</button>
+            </div>
+            <div class="search-bar">
+                <input id="searchInput" type="text" placeholder="Search movies or shows...">
+                <button id="searchBtn" class="btn-primary">Search</button>
+            </div>
+            <div id="searchResults" class="search-results hidden"></div>
+            <div class="player-wrap">
+                <video id="videoPlayer" controls></video>
+                <div id="noStream" class="no-stream">Search and select a title to start watching</div>
+            </div>
+            <div class="player-controls">
+                <button id="syncBtn" class="btn-sm">⏱ Sync to host</button>
+                <span id="syncStatus"></span>
+            </div>
+        </div>
+        <!-- chat -->
+        <div class="chat-section">
+            <div class="members-bar">
+                <strong>In room</strong>
+                <ul id="membersList"></ul>
+            </div>
+            <div id="chatMessages" class="chat-messages"></div>
+            <div class="chat-input-row">
+                <input id="chatInput" type="text" placeholder="Say something...">
+                <button id="chatSendBtn" class="btn-sm">Send</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

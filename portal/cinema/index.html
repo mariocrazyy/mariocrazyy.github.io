@@ -1,68 +1,42 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#211811">
-
+    <meta name="theme-color" content="#211812">
     <title>MonkeyWatch</title>
     <link id="favicon" rel="icon">
 
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         :root {
             color-scheme: dark;
             --background: #17110d;
-            --surface: #211811;
-            --surface-hover: #302219;
+            --surface: #211812;
+            --surface-2: #2b2018;
+            --surface-hover: #36271d;
             --border: #493426;
-            --text: #f0e5d9;
-            --muted: #a99480;
-            --accent: #a87548;
-            --accent-hover: #bd8a5d;
-            --danger: #d66b61;
+            --text: #f3e8dc;
+            --muted: #b19b88;
+            --accent: #a96f43;
+            --accent-hover: #bd8457;
+            --danger: #d47769;
         }
 
         body {
             min-height: 100vh;
             background: var(--background);
             color: var(--text);
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 14px;
+            font: 14px Arial, Helvetica, sans-serif;
         }
 
-        button, input {
-            font: inherit;
-        }
-
-        button {
-            cursor: pointer;
-        }
-
-        button:disabled {
-            opacity: .6;
-            cursor: not-allowed;
-        }
-
-        input {
-            outline: none;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        .muted {
-            color: var(--muted);
-        }
-
-        /* AUTH */
+        button, input { font: inherit; }
+        button { cursor: pointer; }
+        button:disabled { opacity: .6; cursor: not-allowed; }
+        input { outline: none; }
+        .hidden { display: none !important; }
+        .muted { color: var(--muted); }
 
         .auth-screen {
             min-height: 100vh;
@@ -74,27 +48,25 @@
 
         .auth-card {
             width: 100%;
-            max-width: 390px;
-            padding: 36px;
+            max-width: 400px;
+            padding: 38px;
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 14px;
             text-align: center;
+            box-shadow: 0 20px 70px #0005;
         }
 
         .brand {
-            font-size: 27px;
-            font-weight: 700;
-            letter-spacing: -1px;
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -1.2px;
         }
 
-        .brand span,
-        .topbar-brand span {
-            color: var(--accent);
-        }
+        .brand span, .topbar-brand span { color: #c18a5c; }
 
         .auth-description {
-            margin: 12px 0 28px;
+            margin: 13px 0 28px;
             color: var(--muted);
             line-height: 1.6;
         }
@@ -103,45 +75,33 @@
             width: 100%;
             padding: 13px;
             border: 1px solid var(--border);
-            border-radius: 7px;
-            background: #302219;
+            border-radius: 8px;
+            background: var(--surface-2);
             color: var(--text);
-            font-weight: 600;
-            transition: background .15s;
+            font-weight: 700;
         }
 
-        .google-button:hover {
-            background: #3b2a1e;
-        }
-
-        /* BUTTONS */
+        .google-button:hover { background: var(--surface-hover); }
 
         .button {
             padding: 10px 15px;
             border: 1px solid var(--border);
-            border-radius: 6px;
-            background: var(--surface);
+            border-radius: 7px;
+            background: var(--surface-2);
             color: var(--text);
             transition: background .15s;
         }
 
-        .button:hover {
-            background: var(--surface-hover);
-        }
+        .button:hover { background: var(--surface-hover); }
 
         .button.primary {
             background: var(--accent);
             border-color: var(--accent);
-            color: #fff;
+            color: #fffaf5;
         }
 
-        .button.primary:hover {
-            background: var(--accent-hover);
-        }
-
-        .button.danger {
-            color: #ff9188;
-        }
+        .button.primary:hover { background: var(--accent-hover); }
+        .button.danger { color: #f19b8e; }
 
         .icon-button {
             width: 38px;
@@ -149,65 +109,46 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            flex-shrink: 0;
             border: 1px solid var(--border);
-            border-radius: 7px;
-            background: var(--surface);
+            border-radius: 8px;
+            background: var(--surface-2);
             color: var(--text);
-            transition: background .15s, border-color .15s;
         }
 
-        .icon-button:hover {
-            background: var(--surface-hover);
-            border-color: var(--accent);
-        }
-
-        .icon-button svg {
-            width: 18px;
-            height: 18px;
-        }
-
-        /* INPUTS */
+        .icon-button:hover { background: var(--surface-hover); }
+        .icon-button svg { width: 18px; height: 18px; }
 
         .input {
             width: 100%;
             min-width: 0;
             padding: 12px;
             border: 1px solid var(--border);
-            border-radius: 6px;
+            border-radius: 7px;
             background: #17110d;
             color: var(--text);
         }
 
-        .input:focus {
-            border-color: var(--accent);
-        }
+        .input:focus { border-color: var(--accent); }
+        .input::placeholder { color: #8d7969; }
 
-        .input::placeholder {
-            color: #806d5d;
-        }
-
-        /* LOBBY */
-
-        .lobby-screen {
-            min-height: 100vh;
-        }
+        .lobby-screen { min-height: 100vh; }
 
         .topbar {
             min-height: 68px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 15px;
-            padding: 0 35px;
+            gap: 16px;
+            padding: 10px 35px;
             border-bottom: 1px solid var(--border);
-            background: #1d1510;
+            background: #211812;
         }
 
         .topbar-brand {
-            font-size: 22px;
-            font-weight: 700;
+            font-size: 23px;
+            font-weight: 800;
             letter-spacing: -.8px;
+            white-space: nowrap;
         }
 
         .profile-area {
@@ -219,9 +160,10 @@
         .profile-avatar {
             width: 36px;
             height: 36px;
+            flex: 0 0 36px;
             border-radius: 50%;
             object-fit: cover;
-            background: #493426;
+            background: var(--surface-hover);
         }
 
         .profile-name {
@@ -229,7 +171,7 @@
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            font-weight: 600;
+            font-weight: 700;
         }
 
         .lobby-content {
@@ -240,8 +182,8 @@
         }
 
         .welcome-title {
-            font-size: 29px;
-            font-weight: 700;
+            font-size: 30px;
+            font-weight: 800;
             letter-spacing: -.8px;
         }
 
@@ -260,14 +202,11 @@
         .panel {
             padding: 24px;
             border: 1px solid var(--border);
-            border-radius: 9px;
+            border-radius: 11px;
             background: var(--surface);
         }
 
-        .panel h2 {
-            font-size: 17px;
-            margin-bottom: 9px;
-        }
+        .panel h2 { font-size: 18px; margin-bottom: 9px; }
 
         .panel p {
             color: var(--muted);
@@ -275,20 +214,9 @@
             margin-bottom: 20px;
         }
 
-        .panel-input-row {
-            display: flex;
-            gap: 9px;
-        }
-
-        .panel-input-row .input {
-            flex: 1;
-        }
-
-        .panel-input-row button {
-            white-space: nowrap;
-        }
-
-        /* ROOM */
+        .panel-input-row { display: flex; gap: 9px; }
+        .panel-input-row .input { flex: 1; }
+        .panel-input-row button { white-space: nowrap; }
 
         .room-screen {
             min-height: 100vh;
@@ -304,7 +232,7 @@
             gap: 15px;
             padding: 12px 25px;
             border-bottom: 1px solid var(--border);
-            background: #1d1510;
+            background: #211812;
         }
 
         .room-heading {
@@ -314,19 +242,9 @@
             min-width: 0;
         }
 
-        .room-heading h2 {
-            font-size: 17px;
-        }
-
-        .room-code {
-            color: var(--muted);
-            font-size: 12px;
-        }
-
-        .room-actions {
-            display: flex;
-            gap: 8px;
-        }
+        .room-heading h2 { font-size: 18px; }
+        .room-code { color: var(--muted); font-size: 12px; }
+        .room-actions { display: flex; gap: 8px; }
 
         .room-layout {
             width: 100%;
@@ -338,23 +256,10 @@
             gap: 20px;
         }
 
-        .room-main {
-            min-width: 0;
-        }
-
-        .search-section {
-            position: relative;
-            margin-bottom: 16px;
-        }
-
-        .search-row {
-            display: flex;
-            gap: 9px;
-        }
-
-        .search-row .input {
-            flex: 1;
-        }
+        .room-main { min-width: 0; }
+        .search-section { position: relative; margin-bottom: 16px; }
+        .search-row { display: flex; gap: 9px; }
+        .search-row .input { flex: 1; }
 
         .search-results {
             position: absolute;
@@ -365,8 +270,8 @@
             max-height: 360px;
             overflow-y: auto;
             border: 1px solid var(--border);
-            border-radius: 7px;
-            background: #211811;
+            border-radius: 8px;
+            background: #241a13;
         }
 
         .result-item {
@@ -378,33 +283,19 @@
             cursor: pointer;
         }
 
-        .result-item:last-child {
-            border-bottom: none;
-        }
-
-        .result-item:hover {
-            background: var(--surface-hover);
-        }
+        .result-item:last-child { border-bottom: none; }
+        .result-item:hover { background: var(--surface-hover); }
 
         .result-item img {
             width: 42px;
             height: 58px;
             object-fit: cover;
-            border-radius: 4px;
-            background: #302219;
+            border-radius: 5px;
+            background: var(--surface-2);
         }
 
-        .result-item div {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .result-item small {
-            color: var(--muted);
-        }
-
-        /* PLAYER */
+        .result-item div { display: flex; flex-direction: column; gap: 6px; }
+        .result-item small { color: var(--muted); }
 
         .player-container {
             position: relative;
@@ -412,15 +303,15 @@
             aspect-ratio: 16 / 9;
             overflow: hidden;
             border: 1px solid var(--border);
-            border-radius: 8px;
-            background: #050403;
+            border-radius: 10px;
+            background: #080604;
         }
 
         .player-container video {
             width: 100%;
             height: 100%;
             object-fit: contain;
-            background: #000;
+            background: #080604;
         }
 
         .no-stream {
@@ -436,10 +327,7 @@
             padding: 20px;
         }
 
-        .no-stream strong {
-            color: var(--text);
-            font-size: 17px;
-        }
+        .no-stream strong { color: var(--text); font-size: 18px; }
 
         .player-controls {
             display: flex;
@@ -452,9 +340,8 @@
         .sync-status {
             color: var(--muted);
             font-size: 12px;
+            overflow-wrap: anywhere;
         }
-
-        /* SIDEBAR */
 
         .room-sidebar {
             display: flex;
@@ -466,35 +353,47 @@
         .sidebar-panel {
             padding: 17px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 10px;
             background: var(--surface);
+            min-width: 0;
         }
 
-        .sidebar-panel h3 {
-            font-size: 15px;
-            margin-bottom: 14px;
-        }
+        .sidebar-panel h3 { font-size: 15px; margin-bottom: 14px; }
 
-        .members-list {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
+        .members-list { display: flex; flex-direction: column; gap: 10px; }
 
         .member-item {
             display: flex;
             align-items: center;
             gap: 9px;
             color: var(--text);
+            min-width: 0;
         }
 
         .member-item img {
-            width: 29px;
-            height: 29px;
+            width: 32px !important;
+            height: 32px !important;
+            flex: 0 0 32px;
             border-radius: 50%;
             object-fit: cover;
-            background: #493426;
+            background: var(--surface-hover);
         }
+
+        .member-details {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .member-details strong {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 13px;
+        }
+
+        .member-details small { color: var(--muted); font-size: 11px; }
 
         .chat-messages {
             height: 260px;
@@ -505,55 +404,33 @@
             margin-bottom: 12px;
         }
 
-        .chat-message {
-            overflow-wrap: anywhere;
-            line-height: 1.4;
-        }
-
-        .chat-message strong {
-            color: #c99b70;
-            margin-right: 5px;
-        }
-
-        .chat-message small {
-            display: block;
-            color: var(--muted);
-            font-size: 10px;
-            margin-top: 3px;
-        }
-
-        .chat-input-row {
-            display: flex;
-            gap: 7px;
-        }
-
-        .chat-input-row .input {
-            flex: 1;
-        }
-
-        /* MODALS */
+        .chat-message { overflow-wrap: anywhere; line-height: 1.4; }
+        .chat-message strong { color: #c18a5c; margin-right: 5px; }
+        .chat-message small { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+        .chat-input-row { display: flex; gap: 7px; }
+        .chat-input-row .input { flex: 1; }
 
         .modal {
             position: fixed;
-            z-index: 1000;
+            z-index: 20;
             inset: 0;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 20px;
-            background: rgba(0, 0, 0, .78);
+            background: #080604c9;
         }
 
         .modal-card {
             width: 100%;
-            max-width: 440px;
+            max-width: 450px;
             max-height: 90vh;
             overflow-y: auto;
             padding: 25px;
             border: 1px solid var(--border);
-            border-radius: 10px;
-            background: #211811;
-            box-shadow: 0 15px 60px rgba(0, 0, 0, .4);
+            border-radius: 12px;
+            background: #241a13;
+            box-shadow: 0 20px 70px #0008;
         }
 
         .modal-header {
@@ -563,9 +440,7 @@
             margin-bottom: 22px;
         }
 
-        .modal-header h2 {
-            font-size: 19px;
-        }
+        .modal-header h2 { font-size: 20px; }
 
         .modal-close {
             width: 30px;
@@ -573,22 +448,16 @@
             border: none;
             background: transparent;
             color: var(--muted);
-            font-size: 22px;
+            font-size: 24px;
         }
 
-        .modal-close:hover {
-            color: var(--text);
-        }
-
-        .setting-group {
-            margin-bottom: 17px;
-        }
+        .setting-group { margin-bottom: 17px; }
 
         .setting-group label {
             display: block;
             margin-bottom: 8px;
             color: var(--text);
-            font-weight: 600;
+            font-weight: 700;
         }
 
         .setting-description {
@@ -601,7 +470,6 @@
         .modal-buttons {
             display: flex;
             justify-content: flex-end;
-            flex-wrap: wrap;
             gap: 9px;
             margin-top: 23px;
         }
@@ -614,222 +482,132 @@
         }
 
         .avatar-preview {
-            width: 65px;
-            height: 65px;
+            width: 82px;
+            height: 82px;
             display: block;
-            margin: 0 auto 15px;
+            margin: 0 auto 12px;
+            border: 2px solid var(--border);
             border-radius: 50%;
             object-fit: cover;
-            background: #493426;
+            background: var(--surface-hover);
         }
 
+        .avatar-file-row {
+            display: flex;
+            justify-content: center;
+            margin: 0 auto 20px;
+        }
+
+        .file-input-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .file-label {
+            display: inline-block;
+            padding: 8px 13px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: var(--surface-2);
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .file-label:hover { background: var(--surface-hover); }
+
         @media (max-width: 850px) {
-            .room-layout {
-                grid-template-columns: 1fr;
-            }
-
-            .room-sidebar {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .chat-panel {
-                grid-column: 1 / -1;
-            }
+            .room-layout { grid-template-columns: 1fr; }
+            .room-sidebar { display: grid; grid-template-columns: 1fr 1fr; }
+            .chat-panel { grid-column: 1 / -1; }
         }
 
         @media (max-width: 600px) {
-            .topbar {
-                padding: 0 12px;
-            }
-
-            .profile-area {
-                gap: 6px;
-            }
-
-            .lobby-content {
-                padding: 35px 15px;
-            }
-
-            .lobby-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .profile-name {
-                display: none;
-            }
-
-            .room-topbar {
-                padding: 12px;
-            }
-
-            .room-layout {
-                padding: 12px;
-            }
-
-            .room-sidebar {
-                display: flex;
-            }
-
-            .panel-input-row {
-                flex-direction: column;
-            }
-
-            .player-controls {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .room-heading {
-                gap: 8px;
-            }
+            .topbar { padding: 10px 14px; }
+            .lobby-content { padding: 35px 15px; }
+            .lobby-grid { grid-template-columns: 1fr; }
+            .profile-name { display: none; }
+            .room-topbar { padding: 12px; }
+            .room-layout { padding: 12px; }
+            .room-sidebar { display: flex; }
+            .panel-input-row { flex-direction: column; }
+            .player-controls { align-items: flex-start; flex-direction: column; }
+            .room-heading { gap: 8px; flex-wrap: wrap; }
+            .room-heading h2 { width: 100%; }
         }
     </style>
 </head>
 
 <body>
-
-    <!-- AUTHENTICATION -->
-
     <section id="authScreen" class="auth-screen">
         <div class="auth-card">
-            <div class="brand">MonkeyWatch<span>.</span></div>
-
-            <p class="auth-description">
-                Watch together, share rooms, and chat with your friends.
-            </p>
-
-            <button id="googleBtn" class="google-button" type="button">
-                Sign in with Google
-            </button>
+            <div class="brand">Monkey<span>Watch</span></div>
+            <p class="auth-description">Watch together, create rooms, and chat with your friends.</p>
+            <button id="googleBtn" class="google-button">Sign in with Google</button>
         </div>
     </section>
 
-    <!-- LOBBY -->
-
     <section id="lobbyScreen" class="lobby-screen hidden">
         <header class="topbar">
-            <div class="topbar-brand">
-                MonkeyWatch<span>.</span>
-            </div>
+            <div class="topbar-brand">Monkey<span>Watch</span></div>
 
             <div class="profile-area">
-                <img
-                    id="userAvatar"
-                    class="profile-avatar"
-                    src=""
-                    alt="Profile"
-                >
-
+                <img id="userAvatar" class="profile-avatar" src="" alt="Profile">
                 <span id="userName" class="profile-name">User</span>
 
-                <!-- EDIT PROFILE: PENCIL -->
-                <button
-                    id="profileSettingsBtn"
-                    class="icon-button"
-                    type="button"
-                    title="Edit Profile"
-                    aria-label="Edit Profile"
-                >
-                    <svg viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round"
-                         aria-hidden="true">
+                <button id="profileSettingsBtn" class="icon-button" title="Edit profile" aria-label="Edit profile" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 20h9"/>
                         <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
                     </svg>
                 </button>
 
-                <!-- WEBSITE SETTINGS: GEAR -->
-                <button
-                    id="tabSettingsBtn"
-                    class="icon-button"
-                    type="button"
-                    title="Website Settings"
-                    aria-label="Website Settings"
-                >
-                    <svg viewBox="0 0 24 24" fill="none"
-                         stroke="currentColor" stroke-width="2"
-                         stroke-linecap="round" stroke-linejoin="round"
-                         aria-hidden="true">
+                <button id="tabSettingsBtn" class="icon-button" title="Website settings" aria-label="Website settings" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="3"/>
-                        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.6 2.7-.2-.1a1.7 1.7 0 0 0-1.8.2l-.2.1h-3.1l-.1-.2a1.7 1.7 0 0 0-1.5-1.1 1.7 1.7 0 0 0-1.5 1.1l-.1.2H6.6l-.1-.2a1.7 1.7 0 0 0-1.8-.2l-.2.1-1.6-2.7.1-.1a1.7 1.7 0 0 0 .3-1.9l-.1-.2v-3.1l.2-.1a1.7 1.7 0 0 0 1.1-1.5 1.7 1.7 0 0 0-1.1-1.5l-.2-.1 1.6-2.7.2.1a1.7 1.7 0 0 0 1.8-.2l.1-.1h3.1l.1.2a1.7 1.7 0 0 0 1.5 1.1 1.7 1.7 0 0 0 1.5-1.1l.1-.2h3.1l.1.1a1.7 1.7 0 0 0 1.8.2l.2-.1 1.6 2.7-.1.1a1.7 1.7 0 0 0-.3 1.9l.1.2v3.1Z"
-                              transform="translate(-1 -1) scale(1.08)"/>
+                        <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z" transform="translate(-1 -1) scale(1.08)"/>
                     </svg>
                 </button>
 
-                <button id="signOutBtn" class="button" type="button">
-                    Sign out
-                </button>
+                <button id="signOutBtn" class="button" type="button">Sign out</button>
             </div>
         </header>
 
         <main class="lobby-content">
             <h1 class="welcome-title">Welcome to MonkeyWatch</h1>
-
-            <p class="welcome-description">
-                Create a room or join your friends.
-            </p>
+            <p class="welcome-description">Create a room or join your friends.</p>
 
             <div class="lobby-grid">
                 <div class="panel">
                     <h2>Create a room</h2>
-
-                    <p>
-                        Start a new room and invite your friends using its code.
-                    </p>
-
-                    <button id="createRoomBtn" class="button primary" type="button">
-                        Create room
-                    </button>
+                    <p>Start a new room and invite your friends using its code.</p>
+                    <button id="createRoomBtn" class="button primary" type="button">Create room</button>
                 </div>
 
                 <div class="panel">
                     <h2>Join a room</h2>
-
-                    <p>
-                        Enter a room code to join an existing session.
-                    </p>
-
+                    <p>Enter a room code to join an existing session.</p>
                     <div class="panel-input-row">
-                        <input
-                            id="roomCodeInput"
-                            class="input"
-                            type="text"
-                            placeholder="Enter room code"
-                            maxlength="12"
-                        >
-
-                        <button id="joinRoomBtn" class="button primary" type="button">
-                            Join
-                        </button>
+                        <input id="roomCodeInput" class="input" type="text" placeholder="Enter room code" maxlength="12">
+                        <button id="joinRoomBtn" class="button primary" type="button">Join</button>
                     </div>
                 </div>
             </div>
         </main>
     </section>
 
-    <!-- ROOM -->
-
     <section id="roomScreen" class="room-screen hidden">
         <header class="room-topbar">
             <div class="room-heading">
                 <h2>MonkeyWatch</h2>
-
-                <span class="room-code">
-                    Room:
-                    <strong id="roomCodeDisplay">------</strong>
-                </span>
-
-                <button id="copyCodeBtn" class="button" type="button">
-                    Copy code
-                </button>
+                <span class="room-code">Room: <strong id="roomCodeDisplay">------</strong></span>
+                <button id="copyCodeBtn" class="button" type="button">Copy code</button>
             </div>
-
             <div class="room-actions">
-                <button id="leaveRoomBtn" class="button danger" type="button">
-                    Leave room
-                </button>
+                <button id="leaveRoomBtn" class="button danger" type="button">Leave room</button>
             </div>
         </header>
 
@@ -837,524 +615,214 @@
             <div class="room-main">
                 <div class="search-section">
                     <div class="search-row">
-                        <input
-                            id="searchInput"
-                            class="input"
-                            type="text"
-                            placeholder="Search movies and TV shows..."
-                        >
-
-                        <button id="searchBtn" class="button primary" type="button">
-                            Search
-                        </button>
+                        <input id="searchInput" class="input" type="text" placeholder="Search movies and TV shows...">
+                        <button id="searchBtn" class="button primary" type="button">Search</button>
                     </div>
-
                     <div id="searchResults" class="search-results hidden"></div>
                 </div>
 
                 <div class="player-container">
-                    <video
-                        id="videoPlayer"
-                        class="hidden"
-                        controls
-                        playsinline
-                    ></video>
-
+                    <video id="videoPlayer" class="hidden" controls playsinline></video>
                     <div id="noStream" class="no-stream">
                         <strong>Nothing playing</strong>
-
-                        <span>
-                            Search for a movie or TV show to get started.
-                        </span>
+                        <span>Search for a movie or TV show to get started.</span>
                     </div>
                 </div>
 
                 <div class="player-controls">
-                    <span id="syncStatus" class="sync-status">
-                        Waiting for playback...
-                    </span>
-
-                    <button id="syncBtn" class="button" type="button">
-                        Sync with host
-                    </button>
+                    <span id="syncStatus" class="sync-status">Waiting for playback...</span>
+                    <button id="syncBtn" class="button" type="button">Sync with host</button>
                 </div>
             </div>
 
             <aside class="room-sidebar">
                 <div class="sidebar-panel">
                     <h3>Members</h3>
-
-                    <div id="membersList" class="members-list">
-                        <span class="muted">Loading members...</span>
-                    </div>
+                    <div id="membersList" class="members-list"><span class="muted">Loading members...</span></div>
                 </div>
 
                 <div class="sidebar-panel chat-panel">
                     <h3>Room chat</h3>
-
                     <div id="chatMessages" class="chat-messages"></div>
-
                     <div class="chat-input-row">
-                        <input
-                            id="chatInput"
-                            class="input"
-                            type="text"
-                            placeholder="Write a message..."
-                            maxlength="500"
-                        >
-
-                        <button id="chatSendBtn" class="button primary" type="button">
-                            Send
-                        </button>
+                        <input id="chatInput" class="input" type="text" placeholder="Write a message..." maxlength="500">
+                        <button id="chatSendBtn" class="button primary" type="button">Send</button>
                     </div>
                 </div>
             </aside>
         </main>
     </section>
 
-    <!-- EDIT PROFILE MODAL -->
-
     <div id="profileSettingsModal" class="modal hidden">
         <div class="modal-card">
             <div class="modal-header">
-                <h2>Edit Profile</h2>
-
-                <button
-                    class="modal-close"
-                    id="closeProfileSettings"
-                    type="button"
-                    aria-label="Close"
-                >
-                    ×
-                </button>
+                <h2>Edit profile</h2>
+                <button class="modal-close" id="closeProfileSettings" aria-label="Close" type="button">×</button>
             </div>
 
-            <img
-                id="profileAvatarPreview"
-                class="avatar-preview"
-                src=""
-                alt="Avatar preview"
-            >
+            <img id="profileAvatarPreview" class="avatar-preview" src="" alt="Avatar preview">
+
+            <div class="avatar-file-row">
+                <input id="profileAvatarFileInput" class="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                <label for="profileAvatarFileInput" class="file-label">Browse files</label>
+            </div>
+            <p id="profileAvatarFileName" class="setting-description" style="text-align:center; margin-top:-12px; margin-bottom:18px;">No new picture selected.</p>
 
             <div class="setting-group">
                 <label for="profileNameInput">Display name</label>
-
-                <input
-                    id="profileNameInput"
-                    class="input"
-                    type="text"
-                    maxlength="30"
-                    placeholder="Your display name"
-                >
+                <input id="profileNameInput" class="input" type="text" maxlength="30" placeholder="Your display name">
             </div>
 
             <div class="setting-group">
                 <label for="profileUsernameInput">Username</label>
-
-                <input
-                    id="profileUsernameInput"
-                    class="input"
-                    type="text"
-                    maxlength="20"
-                    placeholder="Your unique username"
-                >
-
-                <p class="setting-description">
-                    Your username is displayed to other people in rooms.
-                </p>
-            </div>
-
-            <div class="setting-group">
-                <label for="profileAvatarInput">Avatar URL</label>
-
-                <input
-                    id="profileAvatarInput"
-                    class="input"
-                    type="url"
-                    placeholder="https://example.com/avatar.png"
-                >
+                <input id="profileUsernameInput" class="input" type="text" maxlength="20" placeholder="username" autocomplete="off">
+                <p id="profileUsernameStatus" class="setting-description">3–20 characters: lowercase letters, numbers, and underscores.</p>
             </div>
 
             <div class="modal-buttons">
-                <button
-                    id="closeProfileSettingsBottom"
-                    class="button"
-                    type="button"
-                >
-                    Cancel
-                </button>
-
-                <button
-                    id="saveProfileBtn"
-                    class="button primary"
-                    type="button"
-                >
-                    Save changes
-                </button>
+                <button id="closeProfileSettingsBottom" class="button" type="button">Cancel</button>
+                <button id="saveProfileBtn" class="button primary" type="button">Save changes</button>
             </div>
 
-            <div id="profileSettingsStatus" class="status-message"></div>
+            <div id="profileSettingsStatus" class="status-message" role="status"></div>
         </div>
     </div>
-
-    <!-- WEBSITE SETTINGS MODAL -->
 
     <div id="tabSettingsModal" class="modal hidden">
         <div class="modal-card">
             <div class="modal-header">
-                <h2>Website Settings</h2>
-
-                <button
-                    id="closeTabSettings"
-                    class="modal-close"
-                    type="button"
-                    aria-label="Close"
-                >
-                    ×
-                </button>
+                <h2>Website settings</h2>
+                <button id="closeTabSettings" class="modal-close" aria-label="Close" type="button">×</button>
             </div>
 
             <div class="setting-group">
-                <label for="tabTitleInput">Browser tab title</label>
-
-                <input
-                    id="tabTitleInput"
-                    class="input"
-                    type="text"
-                    placeholder="MonkeyWatch"
-                    maxlength="60"
-                >
-
-                <p class="setting-description">
-                    Changes the title displayed in your browser tab.
-                </p>
+                <label for="tabTitleInput">Tab title</label>
+                <input id="tabTitleInput" class="input" type="text" placeholder="MonkeyWatch" maxlength="60">
             </div>
 
             <div class="setting-group">
                 <label for="tabIconUrlInput">Tab icon URL</label>
-
-                <input
-                    id="tabIconUrlInput"
-                    class="input"
-                    type="url"
-                    placeholder="https://example.com/icon.png"
-                >
+                <input id="tabIconUrlInput" class="input" type="url" placeholder="https://example.com/icon.png">
             </div>
 
             <div class="setting-group">
                 <label for="tabIconFileInput">Or upload an icon</label>
-
-                <input
-                    id="tabIconFileInput"
-                    class="input"
-                    type="file"
-                    accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon"
-                >
-
-                <p class="setting-description">
-                    Optional. Maximum file size: 1 MB.
-                </p>
+                <input id="tabIconFileInput" class="input" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon">
+                <p class="setting-description">Maximum file size: 1 MB. This setting lasts for this browser tab session.</p>
             </div>
 
-            <div class="setting-group">
-                <label for="localUrlInput">Website URL</label>
-
-                <input
-                    id="localUrlInput"
-                    class="input"
-                    type="text"
-                    placeholder="https://mariosnet.mooo.com"
-                >
-
-                <p class="setting-description">
-                    Enter a complete website address, including its domain.
-                    For example: mariosnet.mooo.com
-                </p>
-            </div>
-
-            <div id="localUrlStatus" class="status-message"></div>
+            <div id="localUrlStatus" class="status-message" role="status"></div>
 
             <div class="modal-buttons">
-                <button
-                    id="resetTabSettingsBtn"
-                    class="button danger"
-                    type="button"
-                >
-                    Reset
-                </button>
-
-                <button
-                    id="closeTabSettingsBottom"
-                    class="button"
-                    type="button"
-                >
-                    Cancel
-                </button>
-
-                <button
-                    id="saveTabSettingsBtn"
-                    class="button primary"
-                    type="button"
-                >
-                    Save
-                </button>
+                <button id="resetTabSettingsBtn" class="button danger" type="button">Reset</button>
+                <button id="closeTabSettingsBottom" class="button" type="button">Cancel</button>
+                <button id="saveTabSettingsBtn" class="button primary" type="button">Save</button>
             </div>
         </div>
     </div>
 
-    <!-- SETTINGS AND MODAL CONTROLS -->
-
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const profileModal = document.getElementById('profileSettingsModal');
-            const websiteModal = document.getElementById('tabSettingsModal');
+        const $ = id => document.getElementById(id);
+        const favicon = $('favicon');
+        const originalTitle = 'MonkeyWatch';
 
-            const profileButton = document.getElementById('profileSettingsBtn');
-            const websiteButton = document.getElementById('tabSettingsBtn');
+        function closeModal(id) {
+            $(id)?.classList.add('hidden');
+        }
 
-            const closeProfile = () => {
-                profileModal.classList.add('hidden');
-            };
-
-            const closeWebsite = () => {
-                websiteModal.classList.add('hidden');
-            };
-
-            // EDIT PROFILE BUTTON
-
-            profileButton.addEventListener('click', () => {
-                const avatar = document.getElementById('userAvatar');
-                const preview = document.getElementById('profileAvatarPreview');
-                const name = document.getElementById('userName');
-
-                if (avatar && preview) {
-                    preview.src = avatar.src || '';
-                }
-
-                if (name) {
-                    document.getElementById('profileNameInput').value =
-                        name.textContent.trim();
-                }
-
-                document.getElementById('profileAvatarInput').value = '';
-
-                profileModal.classList.remove('hidden');
-            });
-
-            // WEBSITE SETTINGS BUTTON
-
-            websiteButton.addEventListener('click', () => {
-                websiteModal.classList.remove('hidden');
-            });
-
-            // PROFILE MODAL CLOSE BUTTONS
-
-            document.getElementById('closeProfileSettings')
-                .addEventListener('click', closeProfile);
-
-            document.getElementById('closeProfileSettingsBottom')
-                .addEventListener('click', closeProfile);
-
-            // WEBSITE MODAL CLOSE BUTTONS
-
-            document.getElementById('closeTabSettings')
-                .addEventListener('click', closeWebsite);
-
-            document.getElementById('closeTabSettingsBottom')
-                .addEventListener('click', closeWebsite);
-
-            // CLOSE WHEN CLICKING OUTSIDE THE MODAL
-
-            profileModal.addEventListener('click', event => {
-                if (event.target === profileModal) {
-                    closeProfile();
-                }
-            });
-
-            websiteModal.addEventListener('click', event => {
-                if (event.target === websiteModal) {
-                    closeWebsite();
-                }
-            });
-
-            // CLOSE WITH ESCAPE
-
-            document.addEventListener('keydown', event => {
-                if (event.key === 'Escape') {
-                    closeProfile();
-                    closeWebsite();
-                }
-            });
-
-            // AVATAR PREVIEW
-
-            document.getElementById('profileAvatarInput')
-                .addEventListener('input', event => {
-                    const url = event.target.value.trim();
-                    const preview = document.getElementById('profileAvatarPreview');
-
-                    if (url) {
-                        preview.src = url;
-                    }
-                });
-
-            // WEBSITE SETTINGS
-
-            const favicon = document.getElementById('favicon');
-            const originalTitle = document.title;
-            const originalUrl = location.href;
-
-            // Restore saved browser tab appearance
-
-            const savedTitle = sessionStorage.getItem('monkeywatchTitle');
-            const savedIcon = sessionStorage.getItem('monkeywatchIcon');
-
-            if (savedTitle) {
-                document.title = savedTitle;
-                document.getElementById('tabTitleInput').value = savedTitle;
-            }
-
-            if (savedIcon) {
-                favicon.href = savedIcon;
-                document.getElementById('tabIconUrlInput').value = savedIcon;
-            }
-
-            // SAVE WEBSITE SETTINGS
-
-            document.getElementById('saveTabSettingsBtn')
-                .addEventListener('click', async () => {
-                    const title = document.getElementById('tabTitleInput')
-                        .value.trim();
-
-                    const iconUrl = document.getElementById('tabIconUrlInput')
-                        .value.trim();
-
-                    const urlInput = document.getElementById('localUrlInput')
-                        .value.trim();
-
-                    const fileInput = document.getElementById('tabIconFileInput');
-                    const status = document.getElementById('localUrlStatus');
-
-                    let icon = iconUrl;
-                    const file = fileInput.files[0];
-
-                    // Validate uploaded icon
-
-                    if (file) {
-                        if (file.size > 1024 * 1024) {
-                            status.textContent =
-                                'Icon must be smaller than 1 MB.';
-                            return;
-                        }
-
-                        if (!file.type.startsWith('image/')) {
-                            status.textContent =
-                                'Please select an image file.';
-                            return;
-                        }
-
-                        try {
-                            icon = await new Promise((resolve, reject) => {
-                                const reader = new FileReader();
-
-                                reader.onload = () => resolve(reader.result);
-                                reader.onerror = reject;
-
-                                reader.readAsDataURL(file);
-                            });
-                        } catch {
-                            status.textContent =
-                                'Could not read the selected icon.';
-                            return;
-                        }
-                    }
-
-                    // Save browser tab title
-
-                    if (title) {
-                        document.title = title;
-
-                        sessionStorage.setItem(
-                            'monkeywatchTitle',
-                            title
-                        );
-                    }
-
-                    // Save browser tab icon
-
-                    if (icon) {
-                        favicon.href = icon;
-
-                        sessionStorage.setItem(
-                            'monkeywatchIcon',
-                            icon
-                        );
-                    } else if (!iconUrl && !file) {
-                        favicon.removeAttribute('href');
-                        sessionStorage.removeItem('monkeywatchIcon');
-                    }
-
-                    // Redirect to a complete URL, including another domain
-
-                    if (urlInput) {
-                        let target;
-
-                        try {
-                            const value = /^https?:\/\//i.test(urlInput)
-                                ? urlInput
-                                : 'https://' + urlInput;
-
-                            target = new URL(value);
-                        } catch {
-                            status.textContent =
-                                'Please enter a valid website URL.';
-                            return;
-                        }
-
-                        if (
-                            target.protocol !== 'http:' &&
-                            target.protocol !== 'https:'
-                        ) {
-                            status.textContent =
-                                'Only HTTP and HTTPS addresses are supported.';
-                            return;
-                        }
-
-                        status.textContent =
-                            'Redirecting to ' + target.hostname + '...';
-
-                        location.assign(target.href);
-                        return;
-                    }
-
-                    status.textContent = 'Settings saved.';
-                    closeWebsite();
-                });
-
-            // RESET WEBSITE SETTINGS
-
-            document.getElementById('resetTabSettingsBtn')
-                .addEventListener('click', () => {
-                    sessionStorage.removeItem('monkeywatchTitle');
-                    sessionStorage.removeItem('monkeywatchIcon');
-
-                    document.title = originalTitle;
-                    favicon.removeAttribute('href');
-
-                    document.getElementById('tabTitleInput').value = '';
-                    document.getElementById('tabIconUrlInput').value = '';
-                    document.getElementById('tabIconFileInput').value = '';
-                    document.getElementById('localUrlInput').value = '';
-
-                    document.getElementById('localUrlStatus').textContent =
-                        'Settings reset.';
-                });
+        $('tabSettingsBtn').addEventListener('click', () => {
+            $('tabSettingsModal').classList.remove('hidden');
         });
+
+        $('closeTabSettings').addEventListener('click', () => closeModal('tabSettingsModal'));
+        $('closeTabSettingsBottom').addEventListener('click', () => closeModal('tabSettingsModal'));
+        $('closeProfileSettings').addEventListener('click', () => closeModal('profileSettingsModal'));
+        $('closeProfileSettingsBottom').addEventListener('click', () => closeModal('profileSettingsModal'));
+
+        $('tabSettingsModal').addEventListener('click', event => {
+            if (event.target === $('tabSettingsModal')) closeModal('tabSettingsModal');
+        });
+
+        $('profileSettingsModal').addEventListener('click', event => {
+            if (event.target === $('profileSettingsModal')) closeModal('profileSettingsModal');
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                closeModal('tabSettingsModal');
+                closeModal('profileSettingsModal');
+            }
+        });
+
+        $('saveTabSettingsBtn').addEventListener('click', async () => {
+            const status = $('localUrlStatus');
+            const title = $('tabTitleInput').value.trim();
+            const iconUrl = $('tabIconUrlInput').value.trim();
+            const file = $('tabIconFileInput').files[0];
+            let icon = iconUrl;
+
+            if (file) {
+                if (file.size > 1024 * 1024 || !file.type.startsWith('image/')) {
+                    status.textContent = 'Choose an image smaller than 1 MB.';
+                    return;
+                }
+
+                try {
+                    icon = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(file);
+                    });
+                } catch {
+                    status.textContent = 'Could not read the selected image.';
+                    return;
+                }
+            }
+
+            if (iconUrl) {
+                try {
+                    const parsed = new URL(iconUrl);
+                    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error();
+                } catch {
+                    status.textContent = 'Enter a valid icon URL.';
+                    return;
+                }
+            }
+
+            document.title = title || originalTitle;
+
+            if (icon) {
+                favicon.href = icon;
+                sessionStorage.setItem('monkeyWatchTabIcon', icon);
+            } else {
+                favicon.removeAttribute('href');
+                sessionStorage.removeItem('monkeyWatchTabIcon');
+            }
+
+            sessionStorage.setItem('monkeyWatchTabTitle', document.title);
+            status.textContent = 'Tab settings applied for this session.';
+            closeModal('tabSettingsModal');
+        });
+
+        $('resetTabSettingsBtn').addEventListener('click', () => {
+            document.title = originalTitle;
+            favicon.removeAttribute('href');
+            sessionStorage.removeItem('monkeyWatchTabTitle');
+            sessionStorage.removeItem('monkeyWatchTabIcon');
+            $('tabTitleInput').value = '';
+            $('tabIconUrlInput').value = '';
+            $('tabIconFileInput').value = '';
+            $('localUrlStatus').textContent = 'Tab settings reset.';
+        });
+
+        const savedTitle = sessionStorage.getItem('monkeyWatchTabTitle');
+        const savedIcon = sessionStorage.getItem('monkeyWatchTabIcon');
+
+        if (savedTitle) document.title = savedTitle;
+        if (savedIcon) favicon.href = savedIcon;
     </script>
 
-    <!-- APPLICATION: KEEP app.js UNCHANGED -->
-
     <script type="module" src="./app.js"></script>
-
 </body>
 </html>

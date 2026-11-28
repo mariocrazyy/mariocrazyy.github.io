@@ -8,7 +8,8 @@ import {
     updateProfile,
     ref,
     get as getData,
-    set as setData
+    set as setData,
+    remove
 } from './firebase-config.js';
 
 import {
@@ -73,18 +74,33 @@ function updateUserDisplay(profile) {
 function getAuthErrorMessage(error) {
     switch (error.code) {
         case 'auth/unauthorized-domain':
-            return 'This website domain is not authorized in Firebase. Add it under Authentication > Settings > Authorized domains.';
+            return 'This domain is not authorized in Firebase. Add it under Authentication > Settings > Authorized domains.';
         case 'auth/operation-not-allowed':
-            return 'Google sign-in is disabled. Enable Google under Authentication > Sign-in method.';
+            return 'Google sign-in is disabled. Enable it under Authentication > Sign-in method.';
         case 'auth/popup-blocked':
-            return 'Your browser blocked the Google sign-in popup. Allow popups for this website.';
+            return 'Popup blocked. Allow popups for this site.';
         case 'auth/popup-closed-by-user':
-            return 'The Google sign-in window was closed before login finished.';
+            return 'Sign-in popup closed before completing.';
         case 'auth/network-request-failed':
-            return 'A network error interrupted Google sign-in. Check your connection.';
+            return 'Network error during sign-in. Check your connection.';
         default:
-            return `Google sign-in failed: ${error.message || error.code || 'Unknown error'}`;
+            return `Sign-in failed: ${error.message || error.code || 'Unknown error'}`;
     }
+}
+
+// USERNAME AVAILABILITY
+
+async function isUsernameAvailable(username, currentUid) {
+    const snapshot = await getData(ref(db, `usernames/${username}`));
+    if (!snapshot.exists()) return true;
+    return snapshot.val() === currentUid;
+}
+
+async function reserveUsername(username, uid, oldUsername) {
+    if (oldUsername && oldUsername !== username) {
+        await remove(ref(db, `usernames/${oldUsername}`));
+    }
+    await setData(ref(db, `usernames/${username}`), uid);
 }
 
 // AUTHENTICATION
@@ -162,6 +178,52 @@ get('profileAvatarInput')?.addEventListener('input', event => {
     preview.onerror = () => { preview.src = fallbackAvatar(); };
 });
 
+// username availability check on input
+let usernameCheckTimer = null;
+get('profileUsernameInput')?.addEventListener('input', event => {
+    const username = event.target.value.trim().toLowerCase();
+    clearTimeout(usernameCheckTimer);
+    if (!username || !/^[a-z0-9_]{3,20}$/.test(username)) {
+        setProfileStatus('');
+        return;
+    }
+    setProfileStatus('Checking username...');
+    usernameCheckTimer = setTimeout(async () => {
+        const available = await isUsernameAvailable(username, auth.currentUser?.uid);
+        if (available) {
+            setProfileStatus(`@${username} is available.`);
+        } else {
+            setProfileStatus(`@${username} is already taken.`, true);
+        }
+    }, 500);
+});
+
+// avatar file picker
+get('profileAvatarFileBtn')?.addEventListener('click', () => {
+    get('profileAvatarFile')?.click();
+});
+
+get('profileAvatarFile')?.addEventListener('change', event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+        setProfileStatus('Please select an image file.', true);
+        return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+        setProfileStatus('Image must be under 2MB.', true);
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+        const dataUrl = e.target.result;
+        get('profileAvatarInput').value = dataUrl;
+        const preview = get('profileAvatarPreview');
+        preview.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+});
+
 get('saveProfileBtn')?.addEventListener('click', async () => {
     const user = auth.currentUser;
     if (!user) return;
@@ -169,6 +231,7 @@ get('saveProfileBtn')?.addEventListener('click', async () => {
     const name = get('profileNameInput').value.trim();
     const username = get('profileUsernameInput').value.trim().toLowerCase();
     const avatar = get('profileAvatarInput').value.trim();
+
     if (!name || name.length > 30) {
         setProfileStatus('Display name must be between 1 and 30 characters.', true);
         return;
@@ -177,7 +240,7 @@ get('saveProfileBtn')?.addEventListener('click', async () => {
         setProfileStatus('Username must be 3–20 characters using lowercase letters, numbers, or underscores.', true);
         return;
     }
-    if (avatar) {
+    if (avatar && !avatar.startsWith('data:')) {
         try {
             const parsed = new URL(avatar);
             if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Invalid protocol');
@@ -186,18 +249,38 @@ get('saveProfileBtn')?.addEventListener('click', async () => {
             return;
         }
     }
+
     try {
         button.disabled = true;
         button.textContent = 'Saving...';
+        setProfileStatus('Checking username...');
+
+        const available = await isUsernameAvailable(username, user.uid);
+        if (!available) {
+            setProfileStatus(`@${username} is already taken.`, true);
+            return;
+        }
+
         setProfileStatus('Saving profile...');
+
+        const oldUsername = savedProfile?.username || '';
         const profile = { name, username, avatar: avatar || '' };
-        await updateProfile(user, { displayName: name, photoURL: avatar || null });
+
+        await updateProfile(user, {
+            displayName: name,
+            photoURL: avatar && !avatar.startsWith('data:') ? avatar : null
+        });
+
         await setData(ref(db, `users/${user.uid}`), profile);
+        await reserveUsername(username, user.uid, oldUsername);
+
         savedProfile = profile;
         updateUserDisplay(profile);
         await updateMemberProfile(profile);
+
         setProfileStatus('Profile saved successfully.');
         get('profileSettingsModal').classList.add('hidden');
+
     } catch (error) {
         console.error('Profile save failed:', error);
         setProfileStatus(`Could not save profile: ${error.message}`, true);
@@ -351,7 +434,6 @@ async function loadStream(item, season = 1, episode = 1) {
             return;
         }
 
-        // torrentio stream fetch — gets direct stream links
         const torrentioBase = 'https://torrentio.strem.fun/stream';
         const torrentioPath = type === 'tv'
             ? `${torrentioBase}/series/${imdbId}:${season}:${episode}.json`
@@ -364,7 +446,6 @@ async function loadStream(item, season = 1, episode = 1) {
             if (tRes.ok) {
                 const tData = await tRes.json();
                 const streams = tData.streams || [];
-                // pick first stream with a URL
                 const best = streams.find(s => s.url);
                 if (best) streamUrl = best.url;
             }
@@ -372,7 +453,6 @@ async function loadStream(item, season = 1, episode = 1) {
             console.warn('Torrentio fetch failed, falling back:', e);
         }
 
-        // fallback to vidsrc embed if torrentio has no direct url
         if (!streamUrl) {
             streamUrl = type === 'tv'
                 ? `https://vidsrc.to/embed/tv/${imdbId}/${season}/${episode}`

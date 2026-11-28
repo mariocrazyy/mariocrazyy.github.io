@@ -1,1132 +1,156 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cinema</title>
+const favicon = document.getElementById('favicon');
 
-    <link id="favicon" rel="icon" href="https://www.google.com/favicon.ico">
+const originalTitle = document.title;
+const originalPath = location.pathname + location.search + location.hash;
 
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        :root {
-            --bg: #111111;
-            --panel: #191919;
-            --panel2: #202020;
-            --hover: #292929;
-            --border: #303030;
-            --text: #eeeeee;
-            --muted: #929292;
-            --accent: #8054d9;
-            --accent-hover: #7044c5;
-        }
-
-        body {
-            font-family: Arial, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-        }
-
-        button, input {
-            font: inherit;
-        }
-
-        button {
-            cursor: pointer;
-        }
-
-        .hidden {
-            display: none !important;
-        }
-
-        /* AUTH */
-
-        .screen {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        #authScreen {
-            padding: 20px;
-        }
-
-        .auth-box {
-            width: 380px;
-            max-width: 100%;
-            padding: 36px;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            text-align: center;
-        }
-
-        .auth-box h1 {
-            font-size: 28px;
-            margin-bottom: 10px;
-        }
-
-        .auth-box p {
-            color: var(--muted);
-            font-size: 14px;
-            margin-bottom: 28px;
-        }
-
-        .btn-google {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-            width: 100%;
-            padding: 12px;
-            background: #eeeeee;
-            color: #222222;
-            border: none;
-            border-radius: 6px;
-            font-weight: 600;
-        }
-
-        /* LOBBY */
-
-        #lobbyScreen {
-            display: block;
-            min-height: 100vh;
-        }
-
-        .topbar {
-            height: 66px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 35px;
-            border-bottom: 1px solid var(--border);
-            background: var(--panel);
-        }
-
-        .brand {
-            font-size: 21px;
-            font-weight: 700;
-        }
-
-        .profile-area {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
-        .profile-area img {
-            width: 35px;
-            height: 35px;
-            object-fit: cover;
-            border-radius: 50%;
-            background: var(--panel2);
-        }
-
-        .profile-area span {
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .icon-btn {
-            width: 36px;
-            height: 36px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: transparent;
-            color: var(--text);
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            font-size: 18px;
-        }
-
-        .icon-btn:hover {
-            background: var(--hover);
-        }
-
-        .lobby-content {
-            width: 900px;
-            max-width: calc(100% - 40px);
-            margin: 65px auto;
-        }
-
-        .welcome {
-            margin-bottom: 35px;
-        }
-
-        .welcome h1 {
-            font-size: 30px;
-            margin-bottom: 9px;
-        }
-
-        .welcome p {
-            color: var(--muted);
-            font-size: 14px;
-        }
-
-        .lobby-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 18px;
-        }
-
-        .lobby-card {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 9px;
-            padding: 25px;
-        }
-
-        .lobby-card h2 {
-            font-size: 18px;
-            margin-bottom: 9px;
-        }
-
-        .lobby-card p {
-            color: var(--muted);
-            font-size: 13px;
-            line-height: 1.5;
-            margin-bottom: 22px;
-        }
-
-        .lobby-card input {
-            margin-bottom: 12px;
-        }
-
-        .recent-section {
-            margin-top: 30px;
-        }
-
-        .recent-section h2 {
-            font-size: 17px;
-            margin-bottom: 13px;
-        }
-
-        .recent-empty {
-            padding: 22px;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            color: var(--muted);
-            font-size: 13px;
-        }
-
-        /* ROOM */
-
-        #roomScreen {
-            align-items: stretch;
-            min-height: 100vh;
-        }
-
-        .room-layout {
-            display: flex;
-            width: 100%;
-            min-height: 100vh;
-        }
-
-        .player-section {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            padding: 24px;
-            gap: 16px;
-        }
-
-        .room-header {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            min-height: 38px;
-        }
-
-        .room-header span {
-            font-size: 14px;
-        }
-
-        .room-header strong {
-            color: white;
-        }
-
-        .search-bar {
-            display: flex;
-            gap: 8px;
-        }
-
-        .search-results {
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            max-height: 300px;
-            overflow-y: auto;
-        }
-
-        .result-item {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 12px;
-            cursor: pointer;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .result-item:hover {
-            background: var(--hover);
-        }
-
-        .result-item img {
-            width: 46px;
-            height: 68px;
-            object-fit: cover;
-            border-radius: 4px;
-        }
-
-        .result-item small {
-            display: block;
-            color: var(--muted);
-            margin-top: 5px;
-        }
-
-        .player-wrap {
-            flex: 1;
-            min-height: 400px;
-            background: #000;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            overflow: hidden;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-        }
-
-        #videoPlayer {
-            width: 100%;
-            height: 100%;
-            display: none;
-        }
-
-        .no-stream {
-            color: #777;
-            font-size: 14px;
-        }
-
-        .player-controls {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        #syncStatus {
-            color: var(--muted);
-            font-size: 12px;
-        }
-
-        /* CHAT */
-
-        .chat-section {
-            width: 320px;
-            flex-shrink: 0;
-            background: var(--panel);
-            border-left: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-        }
-
-        .members-bar {
-            padding: 18px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .members-bar strong {
-            font-size: 14px;
-        }
-
-        .members-bar ul {
-            list-style: none;
-            margin-top: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 9px;
-        }
-
-        .members-bar li {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            font-size: 13px;
-            color: #cccccc;
-        }
-
-        .members-bar img {
-            width: 27px;
-            height: 27px;
-            border-radius: 50%;
-            object-fit: cover;
-        }
-
-        .chat-messages {
-            flex: 1;
-            overflow-y: auto;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 13px;
-        }
-
-        .chat-msg {
-            font-size: 13px;
-            line-height: 1.5;
-            color: #d1d1d1;
-            overflow-wrap: anywhere;
-        }
-
-        .chat-msg strong {
-            color: #a78bfa;
-            margin-right: 4px;
-        }
-
-        .chat-input-row {
-            display: flex;
-            gap: 8px;
-            padding: 14px;
-            border-top: 1px solid var(--border);
-        }
-
-        /* BUTTONS */
+// Restore temporary settings when this tab is reopened.
+// sessionStorage survives refreshes but is cleared when the tab session ends.
 
-        .btn-primary {
-            padding: 11px 18px;
-            background: var(--accent);
-            color: white;
-            border: none;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .btn-primary:hover {
-            background: var(--accent-hover);
-        }
-
-        .btn-secondary {
-            padding: 9px 13px;
-            background: var(--panel2);
-            color: #cccccc;
-            border: 1px solid #353535;
-            border-radius: 6px;
-            font-size: 12px;
-            white-space: nowrap;
-        }
-
-        .btn-secondary:hover {
-            background: var(--hover);
-            color: white;
-        }
-
-        /* INPUTS */
-
-        input {
-            width: 100%;
-            min-width: 0;
-            padding: 11px 12px;
-            background: #222222;
-            border: 1px solid #363636;
-            border-radius: 6px;
-            color: var(--text);
-            font-size: 13px;
-            outline: none;
-        }
-
-        input:focus {
-            border-color: var(--accent);
-        }
-
-        input::placeholder {
-            color: #777777;
-        }
-
-        /* SETTINGS MODALS */
-
-        .modal {
-            position: fixed;
-            inset: 0;
-            z-index: 1000;
-            background: rgba(0, 0, 0, .75);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .modal-box {
-            width: 440px;
-            max-width: 100%;
-            max-height: 90vh;
-            overflow-y: auto;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            border-radius: 9px;
-        }
-
-        .modal-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 19px 22px;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .modal-header h2 {
-            font-size: 17px;
-        }
-
-        .modal-body {
-            padding: 22px;
-        }
-
-        .setting-group {
-            margin-bottom: 22px;
-        }
-
-        .setting-group:last-child {
-            margin-bottom: 0;
-        }
-
-        .setting-group label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 8px;
-        }
-
-        .setting-description {
-            color: var(--muted);
-            font-size: 12px;
-            line-height: 1.5;
-            margin-top: 7px;
-        }
+function saveSessionSetting(key, value) {
+    sessionStorage.setItem(key, value);
+}
 
-        .modal-actions {
-            display: flex;
-            justify-content: flex-end;
-            gap: 9px;
-            margin-top: 22px;
-        }
+function applyTabSettings() {
+    const savedTitle = sessionStorage.getItem('cinemaTabTitle');
+    const savedIcon = sessionStorage.getItem('cinemaTabIcon');
+    const savedPath = sessionStorage.getItem('cinemaLocalPath');
 
-        .profile-preview {
-            display: flex;
-            align-items: center;
-            gap: 13px;
-            margin-bottom: 22px;
-        }
+    if (savedTitle) {
+        document.title = savedTitle;
+    }
 
-        .profile-preview img {
-            width: 55px;
-            height: 55px;
-            border-radius: 50%;
-            object-fit: cover;
-            background: var(--panel2);
-        }
+    if (savedIcon) {
+        favicon.href = savedIcon;
+    }
 
-        .profile-preview span {
-            font-size: 13px;
-            color: var(--muted);
+    if (savedPath && location.pathname !== savedPath) {
+        try {
+            history.replaceState(
+                null,
+                '',
+                savedPath
+            );
+        } catch (error) {
+            console.warn('Could not restore local URL:', error);
         }
+    }
+}
 
-        .status-message {
-            font-size: 12px;
-            margin-top: 9px;
-        }
+applyTabSettings();
 
-        .status-error {
-            color: #ff7777;
-        }
+document.getElementById('saveTabSettingsBtn')
+    .addEventListener('click', async () => {
+        const title = document.getElementById('tabTitleInput')
+            .value.trim();
 
-        .status-success {
-            color: #77cc91;
-        }
+        const iconUrl = document.getElementById('tabIconUrlInput')
+            .value.trim();
 
-        /* SCROLLBARS */
+        const pathInput = document.getElementById('localUrlInput')
+            .value.trim();
 
-        ::-webkit-scrollbar {
-            width: 7px;
-        }
+        const status = document.getElementById('localUrlStatus');
 
-        ::-webkit-scrollbar-thumb {
-            background: #383838;
-            border-radius: 10px;
-        }
+        let icon = iconUrl;
 
-        /* RESPONSIVE */
+        const file = document.getElementById('tabIconFileInput')
+            .files[0];
 
-        @media (max-width: 800px) {
-            .lobby-grid {
-                grid-template-columns: 1fr;
+        if (file) {
+            if (file.size > 1024 * 1024) {
+                alert('Icon must be smaller than 1 MB.');
+                return;
             }
 
-            .room-layout {
-                flex-direction: column;
+            if (!file.type.startsWith('image/')) {
+                alert('Please select an image file.');
+                return;
             }
 
-            .player-section {
-                padding: 16px;
-            }
+            icon = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
 
-            .chat-section {
-                width: 100%;
-                min-height: 350px;
-                border-left: none;
-                border-top: 1px solid var(--border);
-            }
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
 
-            .player-wrap {
-                min-height: 300px;
-            }
-        }
-
-        @media (max-width: 450px) {
-            .topbar {
-                padding: 0 15px;
-            }
-
-            .profile-area span {
-                display: none;
-            }
-
-            .lobby-content {
-                margin: 35px auto;
-            }
-
-            .room-header,
-            .search-bar {
-                flex-wrap: wrap;
-            }
-
-            .search-bar button {
-                width: 100%;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-    <!-- AUTH -->
-    <div id="authScreen" class="screen">
-        <div class="auth-box">
-            <h1>Cinema</h1>
-            <p>Sign in to create or join a room</p>
-
-            <button id="googleBtn" class="btn-google">
-                <img src="https://www.google.com/favicon.ico" width="18" alt="">
-                Sign in with Google
-            </button>
-        </div>
-    </div>
-
-    <!-- LOBBY -->
-    <div id="lobbyScreen" class="hidden">
-
-        <header class="topbar">
-            <div class="brand">Cinema</div>
-
-            <div class="profile-area">
-                <img id="userAvatar" src="" alt="">
-                <span id="userName"></span>
-
-                <button
-                    id="profileSettingsBtn"
-                    class="icon-btn"
-                    type="button"
-                    title="Profile settings"
-                    aria-label="Profile settings"
-                >⚙</button>
-
-                <button
-                    id="signOutBtn"
-                    class="btn-secondary"
-                >Sign out</button>
-            </div>
-        </header>
-
-        <main class="lobby-content">
-
-            <div class="welcome">
-                <h1>Welcome to Cinema</h1>
-                <p>Create a room with your friends or join an existing one.</p>
-            </div>
-
-            <div class="lobby-grid">
-
-                <section class="lobby-card">
-                    <h2>Create a room</h2>
-                    <p>
-                        Start a private room and invite your friends
-                        using your room code.
-                    </p>
-
-                    <button id="createRoomBtn" class="btn-primary">
-                        Create Room
-                    </button>
-                </section>
-
-                <section class="lobby-card">
-                    <h2>Join a room</h2>
-                    <p>
-                        Already have a room code? Enter it below
-                        to join your friends.
-                    </p>
-
-                    <input
-                        id="roomCodeInput"
-                        type="text"
-                        placeholder="Enter room code"
-                        maxlength="6"
-                    >
-
-                    <button id="joinRoomBtn" class="btn-primary">
-                        Join Room
-                    </button>
-                </section>
-
-            </div>
-
-            <section class="recent-section">
-                <h2>Rooms</h2>
-                <div class="recent-empty">
-                    Your recent rooms will appear here.
-                </div>
-            </section>
-
-            <section class="recent-section">
-                <h2>Preferences</h2>
-                <div class="recent-empty" style="display:flex;align-items:center;justify-content:space-between;gap:15px;">
-                    <span>Change your browser tab appearance and local URL.</span>
-                    <button id="tabSettingsBtn" class="btn-secondary">
-                        Tab settings
-                    </button>
-                </div>
-            </section>
-
-        </main>
-    </div>
-
-    <!-- ROOM -->
-    <div id="roomScreen" class="screen hidden">
-        <div class="room-layout">
-
-            <div class="player-section">
-
-                <div class="room-header">
-                    <span>
-                        Room: <strong id="roomCodeDisplay"></strong>
-                    </span>
-
-                    <button id="copyCodeBtn" class="btn-secondary">
-                        Copy Code
-                    </button>
-
-                    <button id="leaveRoomBtn" class="btn-secondary">
-                        Leave
-                    </button>
-                </div>
-
-                <div class="search-bar">
-                    <input
-                        id="searchInput"
-                        type="text"
-                        placeholder="Search movies or shows..."
-                    >
-
-                    <button id="searchBtn" class="btn-primary">
-                        Search
-                    </button>
-                </div>
-
-                <div id="searchResults" class="search-results hidden"></div>
-
-                <div class="player-wrap">
-                    <video id="videoPlayer" controls></video>
-
-                    <div id="noStream" class="no-stream">
-                        Search and select a title to watch
-                    </div>
-                </div>
-
-                <div class="player-controls">
-                    <button id="syncBtn" class="btn-secondary">
-                        Sync to host
-                    </button>
-
-                    <span id="syncStatus"></span>
-                </div>
-
-            </div>
-
-            <div class="chat-section">
-
-                <div class="members-bar">
-                    <strong>In room</strong>
-                    <ul id="membersList"></ul>
-                </div>
-
-                <div id="chatMessages" class="chat-messages"></div>
-
-                <div class="chat-input-row">
-                    <input
-                        id="chatInput"
-                        type="text"
-                        placeholder="Say something..."
-                    >
-
-                    <button id="chatSendBtn" class="btn-secondary">
-                        Send
-                    </button>
-                </div>
-
-            </div>
-
-        </div>
-    </div>
-
-    <!-- PROFILE SETTINGS -->
-    <div id="profileSettingsModal" class="modal hidden">
-        <div class="modal-box">
-
-            <div class="modal-header">
-                <h2>Profile settings</h2>
-                <button class="icon-btn" data-close="profileSettingsModal">×</button>
-            </div>
-
-            <div class="modal-body">
-
-                <div class="profile-preview">
-                    <img id="settingsAvatarPreview" src="" alt="">
-                    <span>Profile preview</span>
-                </div>
-
-                <div class="setting-group">
-                    <label for="profileNameInput">Display name</label>
-                    <input
-                        id="profileNameInput"
-                        type="text"
-                        maxlength="24"
-                        placeholder="Your display name"
-                    >
-                    <p class="setting-description">
-                        Your display name is shown to other people in rooms.
-                    </p>
-                    <div id="profileNameStatus" class="status-message"></div>
-                </div>
-
-                <div class="setting-group">
-                    <label for="profileAvatarInput">Avatar image URL</label>
-                    <input
-                        id="profileAvatarInput"
-                        type="url"
-                        placeholder="https://example.com/avatar.png"
-                    >
-                    <p class="setting-description">
-                        Enter a direct link to your profile picture.
-                    </p>
-                </div>
-
-                <div class="modal-actions">
-                    <button class="btn-secondary" data-close="profileSettingsModal">
-                        Cancel
-                    </button>
-                    <button id="saveProfileBtn" class="btn-primary">
-                        Save changes
-                    </button>
-                </div>
-
-            </div>
-        </div>
-    </div>
-
-    <!-- TAB SETTINGS -->
-    <div id="tabSettingsModal" class="modal hidden">
-        <div class="modal-box">
-
-            <div class="modal-header">
-                <h2>Browser settings</h2>
-                <button class="icon-btn" data-close="tabSettingsModal">×</button>
-            </div>
-
-            <div class="modal-body">
-
-                <div class="setting-group">
-                    <label for="tabTitleInput">Tab title</label>
-                    <input
-                        id="tabTitleInput"
-                        type="text"
-                        placeholder="Cinema"
-                    >
-                </div>
-
-                <div class="setting-group">
-                    <label for="tabIconUrlInput">Favicon URL</label>
-                    <input
-                        id="tabIconUrlInput"
-                        type="url"
-                        placeholder="https://example.com/icon.png"
-                    >
-                </div>
-
-                <div class="setting-group">
-                    <label for="tabIconFileInput">Or upload an icon</label>
-                    <input
-                        id="tabIconFileInput"
-                        type="file"
-                        accept="image/png,image/jpeg,image/svg+xml,image/x-icon,image/webp"
-                    >
-                </div>
-
-                <div class="setting-group">
-                    <label for="localUrlInput">Local address bar URL</label>
-                    <input
-                        id="localUrlInput"
-                        type="text"
-                        placeholder="/watch/"
-                    >
-                    <p class="setting-description">
-                        Changes the visible path in this tab only.
-                        It cannot change the website's domain or origin.
-                        Refreshing a custom path on GitHub Pages may result in a 404.
-                    </p>
-                    <div id="localUrlStatus" class="status-message"></div>
-                </div>
-
-                <div class="modal-actions">
-                    <button id="resetTabSettingsBtn" class="btn-secondary">
-                        Reset
-                    </button>
-                    <button class="btn-secondary" data-close="tabSettingsModal">
-                        Close
-                    </button>
-                    <button id="saveTabSettingsBtn" class="btn-primary">
-                        Apply
-                    </button>
-                </div>
-
-            </div>
-        </div>
-    </div>
-
-    <script type="module" src="./app.js"></script>
-
-    <script>
-        // MODALS
-
-        document.getElementById('profileSettingsBtn')
-            .addEventListener('click', () => {
-                const avatar = document.getElementById('userAvatar').src;
-                const name = document.getElementById('userName').textContent;
-
-                document.getElementById('settingsAvatarPreview').src = avatar;
-                document.getElementById('profileAvatarInput').value = avatar;
-                document.getElementById('profileNameInput').value = name;
-
-                document.getElementById('profileSettingsModal')
-                    .classList.remove('hidden');
+                reader.readAsDataURL(file);
             });
+        }
 
-        document.getElementById('tabSettingsBtn')
-            .addEventListener('click', () => {
-                document.getElementById('tabTitleInput').value =
-                    document.title;
+        if (title) {
+            document.title = title;
+            saveSessionSetting('cinemaTabTitle', title);
+        }
 
-                document.getElementById('localUrlInput').value =
-                    location.pathname;
+        if (icon) {
+            favicon.href = icon;
+            saveSessionSetting('cinemaTabIcon', icon);
+        }
 
-                document.getElementById('tabSettingsModal')
-                    .classList.remove('hidden');
-            });
-
-        document.querySelectorAll('[data-close]').forEach(button => {
-            button.addEventListener('click', () => {
-                document.getElementById(button.dataset.close)
-                    .classList.add('hidden');
-            });
-        });
-
-        document.querySelectorAll('.modal').forEach(modal => {
-            modal.addEventListener('click', event => {
-                if (event.target === modal) {
-                    modal.classList.add('hidden');
-                }
-            });
-        });
-
-        // PROFILE PREVIEW
-
-        document.getElementById('profileAvatarInput')
-            .addEventListener('input', event => {
-                document.getElementById('settingsAvatarPreview').src =
-                    event.target.value;
-            });
-
-        // TAB SETTINGS
-
-        const favicon = document.getElementById('favicon');
-
-        function saveSessionSetting(key, value) {
+        if (pathInput) {
             try {
-                sessionStorage.setItem(key, value);
-            } catch (error) {
-                console.warn('Could not save tab setting:', error);
-            }
-        }
+                const target = new URL(pathInput, location.origin);
 
-        function applyTabSettings() {
-            const savedTitle = sessionStorage.getItem('cinemaTabTitle');
-            const savedIcon = sessionStorage.getItem('cinemaTabIcon');
-            const savedPath = sessionStorage.getItem('cinemaLocalPath');
-
-            if (savedTitle) {
-                document.title = savedTitle;
-            }
-
-            if (savedIcon) {
-                favicon.href = savedIcon;
-            }
-
-            if (savedPath && location.pathname !== savedPath) {
-                try {
-                    history.replaceState(null, '', savedPath + location.search + location.hash);
-                } catch (error) {
-                    console.warn('Could not restore local URL:', error);
-                }
-            }
-        }
-
-        applyTabSettings();
-
-        document.getElementById('saveTabSettingsBtn')
-            .addEventListener('click', async () => {
-                const title = document.getElementById('tabTitleInput')
-                    .value.trim();
-
-                const iconUrl = document.getElementById('tabIconUrlInput')
-                    .value.trim();
-
-                const pathInput = document.getElementById('localUrlInput')
-                    .value.trim();
-
-                const status = document.getElementById('localUrlStatus');
-
-                let icon = iconUrl;
-
-                const file = document.getElementById('tabIconFileInput')
-                    .files[0];
-
-                if (file) {
-                    if (file.size > 1024 * 1024) {
-                        alert('Please choose an icon smaller than 1 MB.');
-                        return;
-                    }
-
-                    icon = await new Promise((resolve, reject) => {
-                        const reader = new FileReader();
-
-                        reader.onload = () => resolve(reader.result);
-                        reader.onerror = reject;
-
-                        reader.readAsDataURL(file);
-                    });
+                if (target.origin !== location.origin) {
+                    status.textContent =
+                        'Only local paths on this website are allowed.';
+                    status.className =
+                        'status-message status-error';
+                    return;
                 }
 
-                if (title) {
-                    document.title = title;
-                    saveSessionSetting('cinemaTabTitle', title);
-                }
+                history.replaceState(
+                    null,
+                    '',
+                    target.pathname + target.search + target.hash
+                );
 
-                if (icon) {
-                    favicon.href = icon;
-                    saveSessionSetting('cinemaTabIcon', icon);
-                }
+                saveSessionSetting(
+                    'cinemaLocalPath',
+                    target.pathname + target.search + target.hash
+                );
 
-                if (pathInput) {
-                    try {
-                        const target = new URL(pathInput, location.origin);
-
-                        if (target.origin !== location.origin) {
-                            status.textContent =
-                                'Only paths on this website are allowed.';
-                            status.className = 'status-message status-error';
-                            return;
-                        }
-
-                        history.replaceState(
-                            null,
-                            '',
-                            target.pathname + target.search + target.hash
-                        );
-
-                        saveSessionSetting(
-                            'cinemaLocalPath',
-                            target.pathname
-                        );
-
-                        status.textContent = 'Local URL updated.';
-                        status.className = 'status-message status-success';
-
-                    } catch (error) {
-                        status.textContent = 'Invalid URL.';
-                        status.className = 'status-message status-error';
-                        return;
-                    }
-                }
-
-                document.getElementById('tabSettingsModal')
-                    .classList.add('hidden');
-            });
-
-        // RESET TAB SETTINGS
-
-        document.getElementById('resetTabSettingsBtn')
-            .addEventListener('click', () => {
-                sessionStorage.removeItem('cinemaTabTitle');
-                sessionStorage.removeItem('cinemaTabIcon');
-                sessionStorage.removeItem('cinemaLocalPath');
-
-                document.title = 'Cinema';
-                favicon.href = 'https://www.google.com/favicon.ico';
-
-                const originalPath = location.pathname;
-
-                const cleanPath = originalPath;
-
-                try {
-                    history.replaceState(
-                        null,
-                        '',
-                        cleanPath
-                    );
-                } catch (error) {
-                    console.warn(error);
-                }
-
-                document.getElementById('tabTitleInput').value = 'Cinema';
-                document.getElementById('tabIconUrlInput').value = '';
-                document.getElementById('tabIconFileInput').value = '';
-                document.getElementById('localUrlInput').value = location.pathname;
-                document.getElementById('localUrlStatus').textContent =
-                    'Tab settings reset.';
-                document.getElementById('localUrlStatus').className =
+                status.textContent = 'Local address updated.';
+                status.className =
                     'status-message status-success';
-            });
-    </script>
 
-</body>
-</html>
+            } catch (error) {
+                status.textContent = 'Invalid address.';
+                status.className =
+                    'status-message status-error';
+                return;
+            }
+        }
+
+        document.getElementById('tabSettingsModal')
+            .classList.add('hidden');
+    });
+
+// RESET
+
+document.getElementById('resetTabSettingsBtn')
+    .addEventListener('click', () => {
+        sessionStorage.removeItem('cinemaTabTitle');
+        sessionStorage.removeItem('cinemaTabIcon');
+        sessionStorage.removeItem('cinemaLocalPath');
+
+        document.title = originalTitle;
+        favicon.removeAttribute('href');
+
+        history.replaceState(
+            null,
+            '',
+            originalPath
+        );
+
+        document.getElementById('tabTitleInput').value = originalTitle;
+        document.getElementById('tabIconUrlInput').value = '';
+        document.getElementById('tabIconFileInput').value = '';
+        document.getElementById('localUrlInput').value = originalPath;
+
+        const status = document.getElementById('localUrlStatus');
+
+        status.textContent = 'Settings reset.';
+        status.className = 'status-message status-success';
+    });

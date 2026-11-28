@@ -1,156 +1,397 @@
-import { db, ref, set, get, onValue, update, push, remove }
-    from './firebase-config.js';
-import { auth } from './firebase-config.js';
+
+import {
+    db,
+    ref,
+    set,
+    get,
+    onValue,
+    update,
+    push,
+    remove
+} from './firebase-config.js';
+
+// STATE
 
 let currentRoom = null;
 let currentUser = null;
+
 let unsubscribers = [];
+let playerSyncHandlers = [];
+let suppressSyncUntil = 0;
+
+// HELPERS
+
+function stopRoomListeners() {
+    unsubscribers.forEach(unsubscribe => unsubscribe());
+    unsubscribers = [];
+}
+
+function stopPlayerSync() {
+    const player = document.getElementById('videoPlayer');
+
+    if (!player) return;
+
+    playerSyncHandlers.forEach(([event, handler]) => {
+        player.removeEventListener(event, handler);
+    });
+
+    playerSyncHandlers = [];
+}
+
+function suppressRemoteEvents() {
+    suppressSyncUntil = Date.now() + 1200;
+}
+
+function shouldIgnoreSync() {
+    return Date.now() < suppressSyncUntil;
+}
+
+function updateStream(data) {
+    if (!currentRoom) return Promise.resolve();
+
+    return update(ref(db, `rooms/${currentRoom}/stream`), {
+        ...data,
+        updatedAt: Date.now()
+    });
+}
+
+// CREATE ROOM
 
 export async function createRoom(code, user) {
     currentRoom = code;
     currentUser = user;
+
     await set(ref(db, `rooms/${code}`), {
         host: user.uid,
         createdAt: Date.now(),
-        stream: { url: '', time: 0, playing: false },
+
+        stream: {
+            url: '',
+            time: 0,
+            playing: false
+        }
     });
+
     await set(ref(db, `rooms/${code}/members/${user.uid}`), {
         name: user.displayName || 'Guest',
         avatar: user.photoURL || ''
     });
 }
 
+// JOIN ROOM
+
 export async function joinRoom(code, user) {
+    const snap = await get(ref(db, `rooms/${code}`));
+
+    if (!snap.exists()) {
+        return false;
+    }
+
     currentRoom = code;
     currentUser = user;
-    const snap = await get(ref(db, `rooms/${code}`));
-    if (!snap.exists()) return false;
+
     await set(ref(db, `rooms/${code}/members/${user.uid}`), {
         name: user.displayName || 'Guest',
         avatar: user.photoURL || ''
     });
+
     return true;
 }
 
+// LEAVE ROOM
+
 export async function leaveRoom() {
     if (!currentRoom || !currentUser) return;
-    await remove(ref(db, `rooms/${currentRoom}/members/${currentUser.uid}`));
-    unsubscribers.forEach(fn => fn());
-    unsubscribers = [];
-    currentRoom = null;
-    currentUser = null;
+
+    const room = currentRoom;
+    const user = currentUser;
+
+    try {
+        await remove(ref(db, `rooms/${room}/members/${user.uid}`));
+    } finally {
+        stopRoomListeners();
+        stopPlayerSync();
+
+        currentRoom = null;
+        currentUser = null;
+        suppressSyncUntil = 0;
+
+        const player = document.getElementById('videoPlayer');
+
+        if (player) {
+            player.pause();
+            player.removeAttribute('src');
+            player.load();
+            player.style.display = 'none';
+        }
+
+        const noStream = document.getElementById('noStream');
+
+        if (noStream) {
+            noStream.classList.remove('hidden');
+        }
+    }
 }
 
+// LISTEN TO ROOM
+
 export function listenRoom(code, user) {
+    stopRoomListeners();
+
     currentRoom = code;
     currentUser = user;
 
-    // members
+    // MEMBERS
+
     const membersRef = ref(db, `rooms/${code}/members`);
+
     const u1 = onValue(membersRef, snap => {
         const members = snap.val() || {};
+
         const list = document.getElementById('membersList');
-        list.innerHTML = '';
-        Object.values(members).forEach(m => {
+
+        if (!list) return;
+
+        list.replaceChildren();
+
+        Object.values(members).forEach(member => {
             const li = document.createElement('li');
-            li.innerHTML = `<img src="${m.avatar}" onerror="this.style.display='none'"><span>${m.name}</span>`;
+
+            if (member.avatar) {
+                const img = document.createElement('img');
+
+                img.src = member.avatar;
+                img.alt = '';
+                img.onerror = () => img.remove();
+
+                li.appendChild(img);
+            }
+
+            const name = document.createElement('span');
+
+            name.textContent = member.name || 'Guest';
+
+            li.appendChild(name);
             list.appendChild(li);
         });
     });
+
     unsubscribers.push(u1);
 
-    // chat
+    // CHAT
+
     const chatRef = ref(db, `rooms/${code}/chat`);
+
     const u2 = onValue(chatRef, snap => {
-        const msgs = snap.val() || {};
+        const messages = snap.val() || {};
+
         const box = document.getElementById('chatMessages');
-        box.innerHTML = '';
-        Object.values(msgs).forEach(m => {
+
+        if (!box) return;
+
+        box.replaceChildren();
+
+        const sortedMessages = Object.values(messages)
+            .sort((a, b) => (a.at || 0) - (b.at || 0));
+
+        sortedMessages.forEach(message => {
             const div = document.createElement('div');
+
             div.className = 'chat-msg';
-            div.innerHTML = `<strong>${m.name}:</strong> ${m.text}`;
+
+            const name = document.createElement('strong');
+
+            name.textContent = (message.name || 'Guest') + ':';
+
+            const text = document.createTextNode(
+                ' ' + (message.text || '')
+            );
+
+            div.appendChild(name);
+            div.appendChild(text);
+
             box.appendChild(div);
         });
+
         box.scrollTop = box.scrollHeight;
     });
+
     unsubscribers.push(u2);
 
-    // stream sync — everyone controls
-    let isSyncing = false;
+    // VIDEO STREAM
+
     const streamRef = ref(db, `rooms/${code}/stream`);
+
     const u3 = onValue(streamRef, snap => {
         const stream = snap.val();
-        if (!stream || !stream.url) return;
-        const player = document.getElementById('videoPlayer');
 
-        if (player.src !== stream.url) {
+        if (!stream || !stream.url) return;
+
+        const player = document.getElementById('videoPlayer');
+        const noStream = document.getElementById('noStream');
+
+        if (!player) return;
+
+        const isNewVideo =
+            player.getAttribute('src') !== stream.url;
+
+        suppressRemoteEvents();
+
+        if (isNewVideo) {
             player.src = stream.url;
-            document.getElementById('noStream').classList.add('hidden');
-            player.classList.remove('hidden');
+            player.load();
         }
 
-        const diff = Math.abs(player.currentTime - (stream.time || 0));
-        isSyncing = true;
-        if (diff > 2) player.currentTime = stream.time || 0;
-        if (stream.playing && player.paused) player.play();
-        if (!stream.playing && !player.paused) player.pause();
-        setTimeout(() => { isSyncing = false; }, 500);
+        player.style.display = 'block';
+
+        if (noStream) {
+            noStream.classList.add('hidden');
+        }
+
+        const targetTime = stream.time || 0;
+
+        const difference = Math.abs(
+            player.currentTime - targetTime
+        );
+
+        if (difference > 2) {
+            player.currentTime = targetTime;
+        }
+
+        if (stream.playing) {
+            if (player.paused) {
+                player.play().catch(error => {
+                    console.warn('Playback requires user interaction:', error);
+                });
+            }
+        } else {
+            if (!player.paused) {
+                player.pause();
+            }
+        }
     });
+
     unsubscribers.push(u3);
 }
+
+// ENABLE VIDEO SYNCHRONIZATION
 
 export function enablePlayerSync() {
     const player = document.getElementById('videoPlayer');
 
-    player.addEventListener('play', () => {
-        if (!currentRoom) return;
-        update(ref(db, `rooms/${currentRoom}/stream`), {
+    if (!player) return;
+
+    // Prevent duplicate listeners
+    stopPlayerSync();
+
+    // PLAY
+
+    const onPlay = () => {
+        if (!currentRoom || shouldIgnoreSync()) return;
+
+        updateStream({
             playing: true,
-            time: player.currentTime,
-            updatedAt: Date.now()
-        });
-    });
+            time: player.currentTime
+        }).catch(console.error);
+    };
 
-    player.addEventListener('pause', () => {
-        if (!currentRoom) return;
-        update(ref(db, `rooms/${currentRoom}/stream`), {
+    // PAUSE
+
+    const onPause = () => {
+        if (!currentRoom || shouldIgnoreSync()) return;
+
+        updateStream({
             playing: false,
-            time: player.currentTime,
-            updatedAt: Date.now()
-        });
-    });
+            time: player.currentTime
+        }).catch(console.error);
+    };
 
-    player.addEventListener('seeked', () => {
-        if (!currentRoom) return;
-        update(ref(db, `rooms/${currentRoom}/stream`), {
-            time: player.currentTime,
-            updatedAt: Date.now()
-        });
-    });
+    // SEEK
+
+    const onSeeked = () => {
+        if (!currentRoom || shouldIgnoreSync()) return;
+
+        updateStream({
+            time: player.currentTime
+        }).catch(console.error);
+    };
+
+    player.addEventListener('play', onPlay);
+    player.addEventListener('pause', onPause);
+    player.addEventListener('seeked', onSeeked);
+
+    playerSyncHandlers = [
+        ['play', onPlay],
+        ['pause', onPause],
+        ['seeked', onSeeked]
+    ];
 }
 
-export async function syncPlay(url, time) {
+// CHANGE STREAM
+
+export async function syncPlay(url, time = 0) {
     if (!currentRoom) return;
-    await update(ref(db, `rooms/${currentRoom}/stream`), {
-        url, time, playing: true, updatedAt: Date.now()
+
+    suppressRemoteEvents();
+
+    await updateStream({
+        url,
+        time,
+        playing: true
     });
 }
+
+// SYNC TO HOST
 
 export async function syncToHost() {
     if (!currentRoom) return;
-    const snap = await get(ref(db, `rooms/${currentRoom}/stream`));
+
+    const snap = await get(
+        ref(db, `rooms/${currentRoom}/stream`)
+    );
+
     const stream = snap.val();
-    if (!stream) return;
+
+    if (!stream || !stream.url) return;
+
     const player = document.getElementById('videoPlayer');
+
+    if (!player) return;
+
+    suppressRemoteEvents();
+
+    if (player.getAttribute('src') !== stream.url) {
+        player.src = stream.url;
+        player.load();
+    }
+
+    player.style.display = 'block';
+
+    document.getElementById('noStream')?.classList.add('hidden');
+
     player.currentTime = stream.time || 0;
-    if (stream.playing) player.play();
+
+    if (stream.playing) {
+        player.play().catch(error => {
+            console.warn('Playback requires user interaction:', error);
+        });
+    } else {
+        player.pause();
+    }
 }
+
+// SEND CHAT MESSAGE
 
 export async function sendMessage(text) {
     if (!currentRoom || !currentUser) return;
+
+    const message = text.trim();
+
+    if (!message) return;
+
     await push(ref(db, `rooms/${currentRoom}/chat`), {
         name: currentUser.displayName || 'Guest',
-        text,
+        text: message,
         at: Date.now()
     });
 }

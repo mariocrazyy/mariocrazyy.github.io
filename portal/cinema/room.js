@@ -52,6 +52,18 @@ function stopPlayerSync() {
     playerSyncHandlers = [];
 }
 
+// CHAT SYSTEM MESSAGES
+
+async function addSystemMessage(text) {
+    if (!currentRoom) return;
+
+    await push(ref(db, `rooms/${currentRoom}/messages`), {
+        type: 'system',
+        text,
+        timestamp: Date.now()
+    });
+}
+
 export async function createRoom(code, user) {
     currentUser = user;
     currentProfile = await getUserProfile(user);
@@ -71,6 +83,11 @@ export async function createRoom(code, user) {
     };
 
     await set(ref(db, `rooms/${code}`), roomData);
+
+    await addSystemMessage(
+        `${currentProfile.name || 'Someone'} created the room and joined.`
+    );
+
     return code;
 }
 
@@ -89,6 +106,10 @@ export async function joinRoom(code, user) {
         joinedAt: Date.now()
     });
 
+    await addSystemMessage(
+        `${currentProfile.name || 'Someone'} joined the room.`
+    );
+
     return true;
 }
 
@@ -97,9 +118,21 @@ export async function leaveRoom() {
     stopPlayerSync();
 
     if (currentRoom && currentUser) {
+        const room = currentRoom;
+        const user = currentUser;
+        const profile = currentProfile;
+
+        try {
+            await addSystemMessage(
+                `${profile?.name || 'Someone'} left the room.`
+            );
+        } catch (error) {
+            console.warn('Could not send leave notification:', error);
+        }
+
         const memberRef = ref(
             db,
-            `rooms/${currentRoom}/members/${currentUser.uid}`
+            `rooms/${room}/members/${user.uid}`
         );
 
         await remove(memberRef);
@@ -169,6 +202,8 @@ function renderMembers(members) {
     });
 }
 
+// CHAT MESSAGE RENDERING
+
 function renderMessages(messages) {
     const box = get('chatMessages');
     if (!box) return;
@@ -180,16 +215,42 @@ function renderMessages(messages) {
         .slice(-100);
 
     entries.forEach(([, message]) => {
+
+        // JOIN / LEAVE SYSTEM MESSAGES
+
+        if (message.type === 'system') {
+            const systemRow = document.createElement('div');
+            systemRow.className = 'chat-system-message';
+
+            systemRow.textContent = message.text || '';
+
+            box.appendChild(systemRow);
+            return;
+        }
+
+        // NORMAL CHAT MESSAGE
+
         const row = document.createElement('div');
         row.className = 'chat-message';
+
+        const image = document.createElement('img');
+        image.className = 'chat-avatar';
+        image.src = message.avatar || fallbackAvatar();
+        image.alt = '';
+        image.onerror = () => {
+            image.src = fallbackAvatar();
+        };
+
+        const content = document.createElement('div');
+        content.className = 'chat-message-content';
+
+        const header = document.createElement('div');
+        header.className = 'chat-message-header';
 
         const author = document.createElement('strong');
         author.textContent = message.username
             ? `@${message.username}`
             : (message.name || 'User');
-
-        const text = document.createElement('span');
-        text.textContent = ` ${message.text || ''}`;
 
         const time = document.createElement('small');
         time.textContent = message.timestamp
@@ -199,7 +260,13 @@ function renderMessages(messages) {
             })
             : '';
 
-        row.append(author, text, time);
+        const text = document.createElement('span');
+        text.className = 'chat-message-text';
+        text.textContent = message.text || '';
+
+        header.append(author, time);
+        content.append(header, text);
+        row.append(image, content);
         box.appendChild(row);
     });
 
@@ -246,6 +313,8 @@ export async function sendMessage(message) {
         timestamp: Date.now()
     });
 }
+
+// PLAYER SYNCHRONIZATION
 
 export function enablePlayerSync() {
     stopPlayerSync();

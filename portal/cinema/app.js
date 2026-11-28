@@ -28,6 +28,7 @@ const screens = {
 };
 
 let savedProfile = null;
+let selectedAvatar = '';
 let currentItem = null;
 let currentSeason = 1;
 let currentEpisode = 1;

@@ -1,149 +1,402 @@
-import { auth, googleProvider, signInWithPopup, signOut, onAuthStateChanged }
-    from './firebase-config.js';
-import { joinRoom, createRoom, leaveRoom } from './room.js';
+
+import {
+    auth,
+    googleProvider,
+    signInWithPopup,
+    signOut,
+    onAuthStateChanged
+} from './firebase-config.js';
+
+import {
+    joinRoom,
+    createRoom,
+    leaveRoom
+} from './room.js';
+
+const get = id => document.getElementById(id);
 
 const screens = {
-    auth:  document.getElementById('authScreen'),
-    lobby: document.getElementById('lobbyScreen'),
-    room:  document.getElementById('roomScreen')
+    auth: get('authScreen'),
+    lobby: get('lobbyScreen'),
+    room: get('roomScreen')
 };
 
 function show(screen) {
-    Object.values(screens).forEach(s => s.classList.add('hidden'));
-    screens[screen].classList.remove('hidden');
+    Object.values(screens).forEach(element => {
+        if (element) element.classList.add('hidden');
+    });
+
+    if (screens[screen]) {
+        screens[screen].classList.remove('hidden');
+    }
+}
+
+function showError(message) {
+    console.error(message);
+    alert(message);
+}
+
+// Authentication
+
+function getAuthErrorMessage(error) {
+    switch (error.code) {
+        case 'auth/unauthorized-domain':
+            return 'This website domain is not authorized in Firebase. Add your domain under Authentication > Settings > Authorized domains.';
+
+        case 'auth/operation-not-allowed':
+            return 'Google sign-in is disabled in Firebase. Enable Google under Authentication > Sign-in method.';
+
+        case 'auth/popup-blocked':
+            return 'Your browser blocked the Google sign-in popup. Allow popups for this website.';
+
+        case 'auth/popup-closed-by-user':
+            return 'The Google sign-in window was closed before login finished.';
+
+        case 'auth/network-request-failed':
+            return 'A network error interrupted Google sign-in. Check your connection and browser Shields settings.';
+
+        default:
+            return `Google sign-in failed: ${error.message || error.code || 'Unknown error'}`;
+    }
 }
 
 onAuthStateChanged(auth, user => {
     if (user) {
-        document.getElementById('userAvatar').src = user.photoURL || '';
-        document.getElementById('userName').textContent = user.displayName || user.email;
+        const avatar = get('userAvatar');
+        const name = get('userName');
+
+        if (avatar) {
+            avatar.src = user.photoURL || '';
+            avatar.alt = user.displayName || 'Profile picture';
+        }
+
+        if (name) {
+            name.textContent = user.displayName || user.email || 'User';
+        }
+
         show('lobby');
     } else {
         show('auth');
     }
 });
 
-document.getElementById('googleBtn').addEventListener('click', async () => {
-    try { await signInWithPopup(auth, googleProvider); }
-    catch (e) { console.error(e); }
+get('googleBtn')?.addEventListener('click', async () => {
+    const button = get('googleBtn');
+
+    try {
+        if (button) {
+            button.disabled = true;
+            button.textContent = 'Signing in...';
+        }
+
+        await signInWithPopup(auth, googleProvider);
+
+    } catch (error) {
+        showError(getAuthErrorMessage(error));
+
+    } finally {
+        if (button) {
+            button.disabled = false;
+            button.textContent = 'Sign in with Google';
+        }
+    }
 });
 
-document.getElementById('signOutBtn').addEventListener('click', async () => {
-    await leaveRoom();
-    await signOut(auth);
+// Sign out
+
+get('signOutBtn')?.addEventListener('click', async () => {
+    try {
+        await leaveRoom();
+        await signOut(auth);
+    } catch (error) {
+        showError(`Could not sign out: ${error.message}`);
+    }
 });
 
-document.getElementById('createRoomBtn').addEventListener('click', async () => {
+// Create room
+
+get('createRoomBtn')?.addEventListener('click', async () => {
     const user = auth.currentUser;
+
     if (!user) return;
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-    await createRoom(code, user);
-    enterRoomScreen(code);
+
+    try {
+        const code = Math.random()
+            .toString(36)
+            .substring(2, 8)
+            .toUpperCase();
+
+        await createRoom(code, user);
+        enterRoomScreen(code);
+
+    } catch (error) {
+        showError(`Could not create room: ${error.message}`);
+    }
 });
 
-document.getElementById('joinRoomBtn').addEventListener('click', async () => {
-    const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+// Join room
+
+get('joinRoomBtn')?.addEventListener('click', async () => {
+    const code = get('roomCodeInput')?.value.trim().toUpperCase();
+
+    if (!code || !auth.currentUser) return;
+
+    try {
+        const success = await joinRoom(code, auth.currentUser);
+
+        if (success) {
+            enterRoomScreen(code);
+        } else {
+            alert('Room not found.');
+        }
+
+    } catch (error) {
+        showError(`Could not join room: ${error.message}`);
+    }
+});
+
+// Copy room code
+
+get('copyCodeBtn')?.addEventListener('click', async () => {
+    const code = get('roomCodeDisplay')?.textContent;
+
     if (!code) return;
-    const user = auth.currentUser;
-    if (!user) return;
-    const ok = await joinRoom(code, user);
-    if (ok) enterRoomScreen(code);
-    else alert('Room not found');
+
+    try {
+        await navigator.clipboard.writeText(code);
+    } catch (error) {
+        showError('Could not copy the room code.');
+    }
 });
 
-document.getElementById('copyCodeBtn').addEventListener('click', () => {
-    navigator.clipboard.writeText(document.getElementById('roomCodeDisplay').textContent);
+// Leave room
+
+get('leaveRoomBtn')?.addEventListener('click', async () => {
+    try {
+        await leaveRoom();
+        show('lobby');
+    } catch (error) {
+        showError(`Could not leave room: ${error.message}`);
+    }
 });
 
-document.getElementById('leaveRoomBtn').addEventListener('click', async () => {
-    await leaveRoom();
-    show('lobby');
-});
-
-document.getElementById('searchBtn').addEventListener('click', searchTitles);
-document.getElementById('searchInput').addEventListener('keydown', e => {
-    if (e.key === 'Enter') searchTitles();
-});
+// TMDB SEARCH
 
 const TMDB_KEY = '72a4d3f43b6f0c1453951bb8e831d70e';
 
+get('searchBtn')?.addEventListener('click', searchTitles);
+
+get('searchInput')?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        searchTitles();
+    }
+});
+
 async function searchTitles() {
-    const q = document.getElementById('searchInput').value.trim();
-    if (!q) return;
-    const res = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${TMDB_KEY}&query=${encodeURIComponent(q)}`);
-    const data = await res.json();
-    renderResults(data.results || []);
+    const input = get('searchInput');
+    const box = get('searchResults');
+
+    const query = input?.value.trim();
+
+    if (!query || !box) return;
+
+    box.textContent = 'Searching...';
+    box.classList.remove('hidden');
+
+    try {
+        const response = await fetch(
+            `https://api.themoviedb.org/3/search/multi?api_key=${TMDB_KEY}&query=${encodeURIComponent(query)}`
+        );
+
+        if (!response.ok) {
+            throw new Error(`TMDB returned HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        renderResults(data.results || []);
+
+    } catch (error) {
+        console.error(error);
+        box.textContent = 'Search failed. Please try again.';
+    }
 }
 
 function renderResults(results) {
-    const box = document.getElementById('searchResults');
+    const box = get('searchResults');
+
+    if (!box) return;
+
+    box.replaceChildren();
     box.classList.remove('hidden');
-    box.innerHTML = '';
-    results.slice(0, 8).forEach(item => {
-        if (item.media_type === 'person') return;
-        const div = document.createElement('div');
-        div.className = 'result-item';
-        div.innerHTML = `
-            <img src="${item.poster_path ? 'https://image.tmdb.org/t/p/w92'+item.poster_path : ''}" onerror="this.style.display='none'">
-            <div>
-                <strong>${item.title || item.name}</strong>
-                <small>${item.media_type === 'tv' ? 'TV Show' : 'Movie'} · ${(item.release_date || item.first_air_date || '').slice(0,4)}</small>
-            </div>`;
-        div.addEventListener('click', () => loadStream(item));
-        box.appendChild(div);
+
+    const filtered = results.filter(item =>
+        item.media_type === 'movie' ||
+        item.media_type === 'tv'
+    ).slice(0, 8);
+
+    if (!filtered.length) {
+        box.textContent = 'No results found.';
+        return;
+    }
+
+    filtered.forEach(item => {
+        const result = document.createElement('div');
+        result.className = 'result-item';
+
+        const image = document.createElement('img');
+
+        if (item.poster_path) {
+            image.src =
+                `https://image.tmdb.org/t/p/w92${item.poster_path}`;
+
+            image.alt = '';
+
+            image.onerror = () => {
+                image.style.display = 'none';
+            };
+        } else {
+            image.style.display = 'none';
+        }
+
+        const details = document.createElement('div');
+
+        const title = document.createElement('strong');
+        title.textContent = item.title || item.name || 'Untitled';
+
+        const subtitle = document.createElement('small');
+
+        const year = (
+            item.release_date ||
+            item.first_air_date ||
+            ''
+        ).slice(0, 4);
+
+        subtitle.textContent =
+            `${item.media_type === 'tv' ? 'TV Show' : 'Movie'} · ${year}`;
+
+        details.append(title, subtitle);
+        result.append(image, details);
+
+        result.addEventListener('click', () => loadStream(item));
+
+        box.appendChild(result);
     });
 }
+
+// PLAYBACK PROVIDER PLACEHOLDER
 
 async function loadStream(item) {
-    document.getElementById('searchResults').classList.add('hidden');
-    document.getElementById('syncStatus').textContent = 'Loading stream...';
+    const status = get('syncStatus');
+
+    get('searchResults')?.classList.add('hidden');
+
+    if (status) {
+        status.textContent = 'Preparing playback...';
+    }
 
     const type = item.media_type === 'tv' ? 'tv' : 'movie';
-    const extRes = await fetch(`https://api.themoviedb.org/3/${type}/${item.id}/external_ids?api_key=${TMDB_KEY}`);
-    const extData = await extRes.json();
-    const imdbId = extData.imdb_id;
-    if (!imdbId) { document.getElementById('syncStatus').textContent = 'No stream found'; return; }
 
-    const streamRes = await fetch(
-    `https://torrentio.strem.fun/stream/${type}/${imdbId}.json`
-    );
-    const streamData = await streamRes.json();
-    const streams = streamData.streams || [];
-    if (!streams.length) { document.getElementById('syncStatus').textContent = 'No stream found'; return; }
+    try {
+        const response = await fetch(
+            `https://api.themoviedb.org/3/${type}/${item.id}/external_ids?api_key=${TMDB_KEY}`
+        );
 
-    const url = streams[0].url;
-    const player = document.getElementById('videoPlayer');
-    document.getElementById('noStream').classList.add('hidden');
-    player.classList.remove('hidden');
-    player.src = url;
-    player.volume = 1.0;
-    player.play();
-    document.getElementById('syncStatus').textContent = 'Streaming';
+        if (!response.ok) {
+            throw new Error(`TMDB returned HTTP ${response.status}`);
+        }
 
-    import('./room.js').then(({ syncPlay }) => syncPlay(url, 0));
+        const data = await response.json();
+        const imdbId = data.imdb_id;
+
+        if (!imdbId) {
+            if (status) status.textContent = 'IMDb ID not found.';
+            return;
+        }
+
+        // ==========================================
+        // TORRENTIO INTEGRATION PLACEHOLDER
+        // ==========================================
+        //
+        // Selected item: item
+        // Media type:    type
+        // IMDb ID:       imdbId
+        //
+        // Add your authorized playback provider here.
+        //
+        // Expected playback URL variable:
+        // const playbackUrl = '';
+        //
+        // ==========================================
+
+        if (status) {
+            status.textContent =
+                `Selected: ${item.title || item.name} (${imdbId}). Playback provider not configured.`;
+        }
+
+    } catch (error) {
+        console.error(error);
+
+        if (status) {
+            status.textContent = 'Could not prepare playback.';
+        }
+    }
 }
 
-document.getElementById('chatSendBtn').addEventListener('click', sendChat);
-document.getElementById('chatInput').addEventListener('keydown', e => {
-    if (e.key === 'Enter') sendChat();
+// CHAT
+
+get('chatSendBtn')?.addEventListener('click', sendChat);
+
+get('chatInput')?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        sendChat();
+    }
 });
 
-function sendChat() {
-    const msg = document.getElementById('chatInput').value.trim();
-    if (!msg) return;
-    document.getElementById('chatInput').value = '';
-    import('./room.js').then(({ sendMessage }) => sendMessage(msg));
+async function sendChat() {
+    const input = get('chatInput');
+    const message = input?.value.trim();
+
+    if (!message) return;
+
+    input.value = '';
+
+    try {
+        const { sendMessage } = await import('./room.js');
+        await sendMessage(message);
+    } catch (error) {
+        showError(`Could not send message: ${error.message}`);
+    }
 }
 
-document.getElementById('syncBtn').addEventListener('click', () => {
-    import('./room.js').then(({ syncToHost }) => syncToHost());
+// PLAYER SYNCHRONIZATION
+
+get('syncBtn')?.addEventListener('click', async () => {
+    try {
+        const { syncToHost } = await import('./room.js');
+        await syncToHost();
+    } catch (error) {
+        showError(`Could not synchronize player: ${error.message}`);
+    }
 });
+
+// ENTER ROOM
 
 export function enterRoomScreen(code) {
-    document.getElementById('roomCodeDisplay').textContent = code;
+    const display = get('roomCodeDisplay');
+
+    if (display) {
+        display.textContent = code;
+    }
+
     show('room');
-    import('./room.js').then(({ listenRoom, enablePlayerSync }) => {
-        listenRoom(code, auth.currentUser);
-        enablePlayerSync();
-    });
+
+    import('./room.js')
+        .then(({ listenRoom, enablePlayerSync }) => {
+            listenRoom(code, auth.currentUser);
+            enablePlayerSync();
+        })
+        .catch(error => {
+            showError(`Could not load room: ${error.message}`);
+        });
 }

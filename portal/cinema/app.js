@@ -104,7 +104,9 @@ async function loadStream(item) {
     const imdbId = extData.imdb_id;
     if (!imdbId) { document.getElementById('syncStatus').textContent = 'No stream found'; return; }
 
-    const streamRes = await fetch(`https://torrentio.strem.fun/stream/${type}/${imdbId}.json`);
+    const streamRes = await fetch(
+    `https://torrentio.strem.fun/stream/${type}/${imdbId}.json`
+    );
     const streamData = await streamRes.json();
     const streams = streamData.streams || [];
     if (!streams.length) { document.getElementById('syncStatus').textContent = 'No stream found'; return; }

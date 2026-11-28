@@ -13,7 +13,6 @@ function show(screen) {
     screens[screen].classList.remove('hidden');
 }
 
-// auth state
 onAuthStateChanged(auth, user => {
     if (user) {
         document.getElementById('userAvatar').src = user.photoURL || '';
@@ -24,19 +23,16 @@ onAuthStateChanged(auth, user => {
     }
 });
 
-// google login
 document.getElementById('googleBtn').addEventListener('click', async () => {
     try { await signInWithPopup(auth, googleProvider); }
     catch (e) { console.error(e); }
 });
 
-// sign out
 document.getElementById('signOutBtn').addEventListener('click', async () => {
     await leaveRoom();
     await signOut(auth);
 });
 
-// create room
 document.getElementById('createRoomBtn').addEventListener('click', async () => {
     const user = auth.currentUser;
     if (!user) return;
@@ -45,7 +41,6 @@ document.getElementById('createRoomBtn').addEventListener('click', async () => {
     enterRoomScreen(code);
 });
 
-// join room
 document.getElementById('joinRoomBtn').addEventListener('click', async () => {
     const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
     if (!code) return;
@@ -56,18 +51,15 @@ document.getElementById('joinRoomBtn').addEventListener('click', async () => {
     else alert('Room not found');
 });
 
-// copy code
 document.getElementById('copyCodeBtn').addEventListener('click', () => {
     navigator.clipboard.writeText(document.getElementById('roomCodeDisplay').textContent);
 });
 
-// leave room
 document.getElementById('leaveRoomBtn').addEventListener('click', async () => {
     await leaveRoom();
     show('lobby');
 });
 
-// search
 document.getElementById('searchBtn').addEventListener('click', searchTitles);
 document.getElementById('searchInput').addEventListener('keydown', e => {
     if (e.key === 'Enter') searchTitles();
@@ -107,15 +99,13 @@ async function loadStream(item) {
     document.getElementById('searchResults').classList.add('hidden');
     document.getElementById('syncStatus').textContent = 'Loading stream...';
 
-    // get IMDB id
     const type = item.media_type === 'tv' ? 'tv' : 'movie';
     const extRes = await fetch(`https://api.themoviedb.org/3/${type}/${item.id}/external_ids?api_key=${TMDB_KEY}`);
     const extData = await extRes.json();
     const imdbId = extData.imdb_id;
     if (!imdbId) { document.getElementById('syncStatus').textContent = 'No stream found'; return; }
 
-    // torrentio stream
-    // FILL: replace FILL_RD_KEY with your Real-Debrid API key, or remove realdebrid= for no RD
+    // FILL: replace FILL_RD_KEY with Real-Debrid API key, or remove realdebrid=FILL_RD_KEY/ for no RD
     const streamRes = await fetch(`https://torrentio.strem.fun/realdebrid=FILL_RD_KEY/stream/${type}/${imdbId}.json`);
     const streamData = await streamRes.json();
     const streams = streamData.streams || [];
@@ -126,14 +116,13 @@ async function loadStream(item) {
     document.getElementById('noStream').classList.add('hidden');
     player.classList.remove('hidden');
     player.src = url;
+    player.volume = 1.0;
     player.play();
     document.getElementById('syncStatus').textContent = 'Streaming';
 
-    // sync state to firebase room
     import('./room.js').then(({ syncPlay }) => syncPlay(url, 0));
 }
 
-// chat
 document.getElementById('chatSendBtn').addEventListener('click', sendChat);
 document.getElementById('chatInput').addEventListener('keydown', e => {
     if (e.key === 'Enter') sendChat();
@@ -146,7 +135,6 @@ function sendChat() {
     import('./room.js').then(({ sendMessage }) => sendMessage(msg));
 }
 
-// sync button
 document.getElementById('syncBtn').addEventListener('click', () => {
     import('./room.js').then(({ syncToHost }) => syncToHost());
 });
@@ -154,5 +142,8 @@ document.getElementById('syncBtn').addEventListener('click', () => {
 export function enterRoomScreen(code) {
     document.getElementById('roomCodeDisplay').textContent = code;
     show('room');
-    import('./room.js').then(({ listenRoom }) => listenRoom(code, auth.currentUser));
+    import('./room.js').then(({ listenRoom, enablePlayerSync }) => {
+        listenRoom(code, auth.currentUser);
+        enablePlayerSync();
+    });
 }

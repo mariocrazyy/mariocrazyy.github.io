@@ -1,4 +1,3 @@
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 
 import {
@@ -29,7 +28,8 @@ const firebaseConfig = {
     projectId: "cinema-9faf8",
     storageBucket: "cinema-9faf8.firebasestorage.app",
     messagingSenderId: "157511138633",
-    appId: "1:157511138633:web:8fb2a0421d4bd686876e98"
+    appId: "1:157511138633:web:8fb2a0421d4bd686876e98",
+    measurementId: "G-MQ9Y5EB6X9"
 };
 
 export const app = initializeApp(firebaseConfig);

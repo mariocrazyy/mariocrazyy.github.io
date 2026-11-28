@@ -6,7 +6,7 @@ import { getDatabase, ref, set, get, onValue, update, push, remove }
 
 const firebaseConfig = {
     apiKey: "AIzaSyBGEa0nP_OZhOYSkv1x3Ra7ZTmR8HniYE4",
-    authDomain: "mariosweb.mooo.com", // Updated to your authorized custom domain!
+    authDomain: "mariosnet.mooo.com",
     databaseURL: "https://cinema-9faf8-default-rtdb.firebaseio.com",
     projectId: "cinema-9faf8",
     storageBucket: "cinema-9faf8.firebasestorage.app",

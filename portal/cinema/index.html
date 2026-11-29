@@ -344,12 +344,22 @@
         justify-content: space-between;
         gap: 12px;
         margin-top: 12px;
+        flex-wrap: wrap;
     }
 
     .sync-status {
         color: var(--muted);
         font-size: 12px;
         overflow-wrap: anywhere;
+    }
+
+    .countdown-display {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--accent);
+        text-align: center;
+        padding: 8px 0;
+        width: 100%;
     }
 
     .room-sidebar {
@@ -772,6 +782,8 @@
                 <div class="player-controls">
                     <span id="syncStatus" class="sync-status">Waiting for playback...</span>
                     <button id="syncBtn" class="button" type="button">Sync with host</button>
+                    <button id="startTogetherBtn" class="button" type="button">▶ Start Together</button>
+                    <div id="countdownDisplay" class="countdown-display hidden"></div>
                 </div>
             </div>
 
@@ -866,7 +878,6 @@
         const favicon = $('favicon');
         const originalTitle = 'MonkeyWatch';
 
-        // Hide the loading screen as soon as app.js displays one of its screens.
         const loadingScreen = $('loadingScreen');
         const appScreens = [
             $('authScreen'),
@@ -878,10 +889,7 @@
             const screenIsVisible = appScreens.some(screen =>
                 screen && !screen.classList.contains('hidden')
             );
-
-            if (screenIsVisible) {
-                loadingScreen?.classList.add('hidden');
-            }
+            if (screenIsVisible) loadingScreen?.classList.add('hidden');
         });
 
         appScreens.forEach(screen => {
@@ -937,7 +945,6 @@
                     status.textContent = 'Choose an image smaller than 1 MB.';
                     return;
                 }
-
                 try {
                     icon = await new Promise((resolve, reject) => {
                         const reader = new FileReader();

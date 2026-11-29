@@ -625,3 +625,10 @@ export function enterRoomScreen(code) {
         })
         .catch(error => { showError(`Could not load room: ${error.message}`); });
 }
+
+get('startTogetherBtn')?.addEventListener('click', async () => {
+    try {
+        const { startTogether } = await import('./room.js');
+        await startTogether();
+    } catch (error) { showError(`Could not start countdown: ${error.message}`); }
+});

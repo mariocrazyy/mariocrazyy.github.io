@@ -27,7 +27,6 @@ function fallbackAvatar() {
 async function getUserProfile(user) {
     const snapshot = await getData(ref(db, `users/${user.uid}`));
     const stored = snapshot.exists() ? snapshot.val() : {};
-
     return {
         name: stored.name || user.displayName || user.email?.split('@')[0] || 'User',
         username: stored.username || '',
@@ -42,21 +41,16 @@ function stopListeners() {
 
 function stopPlayerSync() {
     const video = get('videoPlayer');
-
     if (video) {
         playerSyncHandlers.forEach(({ event, handler }) => {
             video.removeEventListener(event, handler);
         });
     }
-
     playerSyncHandlers = [];
 }
 
-// CHAT SYSTEM MESSAGES
-
 async function addSystemMessage(text) {
     if (!currentRoom) return;
-
     await push(ref(db, `rooms/${currentRoom}/messages`), {
         type: 'system',
         text,
@@ -68,7 +62,6 @@ export async function createRoom(code, user) {
     currentUser = user;
     currentProfile = await getUserProfile(user);
     currentRoom = code;
-
     const roomData = {
         host: user.uid,
         createdAt: Date.now(),
@@ -81,63 +74,40 @@ export async function createRoom(code, user) {
         },
         messages: {}
     };
-
     await set(ref(db, `rooms/${code}`), roomData);
-
-    await addSystemMessage(
-        `${currentProfile.name || 'Someone'} created the room and joined.`
-    );
-
+    await addSystemMessage(`${currentProfile.name || 'Someone'} created the room and joined.`);
     return code;
 }
 
 export async function joinRoom(code, user) {
     const snapshot = await getData(ref(db, `rooms/${code}`));
-
     if (!snapshot.exists()) return false;
-
     currentUser = user;
     currentProfile = await getUserProfile(user);
     currentRoom = code;
-
     await set(ref(db, `rooms/${code}/members/${user.uid}`), {
         uid: user.uid,
         ...currentProfile,
         joinedAt: Date.now()
     });
-
-    await addSystemMessage(
-        `${currentProfile.name || 'Someone'} joined the room.`
-    );
-
+    await addSystemMessage(`${currentProfile.name || 'Someone'} joined the room.`);
     return true;
 }
 
 export async function leaveRoom() {
     stopListeners();
     stopPlayerSync();
-
     if (currentRoom && currentUser) {
         const room = currentRoom;
         const user = currentUser;
         const profile = currentProfile;
-
         try {
-            await addSystemMessage(
-                `${profile?.name || 'Someone'} left the room.`
-            );
+            await addSystemMessage(`${profile?.name || 'Someone'} left the room.`);
         } catch (error) {
             console.warn('Could not send leave notification:', error);
         }
-
-        const memberRef = ref(
-            db,
-            `rooms/${room}/members/${user.uid}`
-        );
-
-        await remove(memberRef);
+        await remove(ref(db, `rooms/${room}/members/${user.uid}`));
     }
-
     currentRoom = null;
     currentUser = null;
     currentProfile = null;
@@ -145,27 +115,19 @@ export async function leaveRoom() {
 
 export async function updateMemberProfile(profile) {
     if (!currentRoom || !currentUser) return;
-
     currentProfile = { ...profile };
-
-    await update(
-        ref(db, `rooms/${currentRoom}/members/${currentUser.uid}`),
-        {
-            name: profile.name,
-            username: profile.username,
-            avatar: profile.avatar || ''
-        }
-    );
+    await update(ref(db, `rooms/${currentRoom}/members/${currentUser.uid}`), {
+        name: profile.name,
+        username: profile.username,
+        avatar: profile.avatar || ''
+    });
 }
 
 function renderMembers(members) {
     const box = get('membersList');
     if (!box) return;
-
     box.replaceChildren();
-
     const entries = Object.values(members || {});
-
     if (!entries.length) {
         const empty = document.createElement('span');
         empty.className = 'muted';
@@ -173,137 +135,129 @@ function renderMembers(members) {
         box.appendChild(empty);
         return;
     }
-
     entries.forEach(member => {
         const row = document.createElement('div');
         row.className = 'member-item';
-
         const image = document.createElement('img');
         image.src = member.avatar || fallbackAvatar();
         image.alt = '';
-        image.onerror = () => {
-            image.src = fallbackAvatar();
-        };
-
+        image.onerror = () => { image.src = fallbackAvatar(); };
         const details = document.createElement('div');
         details.className = 'member-details';
-
         const name = document.createElement('strong');
         name.textContent = member.name || 'User';
-
         const username = document.createElement('small');
-        username.textContent = member.username
-            ? `@${member.username}`
-            : 'Member';
-
+        username.textContent = member.username ? `@${member.username}` : 'Member';
         details.append(name, username);
         row.append(image, details);
         box.appendChild(row);
     });
 }
 
-// CHAT MESSAGE RENDERING
-
 function renderMessages(messages) {
     const box = get('chatMessages');
     if (!box) return;
-
     box.replaceChildren();
-
     const entries = Object.entries(messages || {})
         .sort((a, b) => (a[1].timestamp || 0) - (b[1].timestamp || 0))
         .slice(-100);
-
     entries.forEach(([, message]) => {
-
-        // JOIN / LEAVE SYSTEM MESSAGES
-
         if (message.type === 'system') {
             const systemRow = document.createElement('div');
             systemRow.className = 'chat-system-message';
-
             systemRow.textContent = message.text || '';
-
             box.appendChild(systemRow);
             return;
         }
-
-        // NORMAL CHAT MESSAGE
-
         const row = document.createElement('div');
         row.className = 'chat-message';
-
         const image = document.createElement('img');
         image.className = 'chat-avatar';
         image.src = message.avatar || fallbackAvatar();
         image.alt = '';
-        image.onerror = () => {
-            image.src = fallbackAvatar();
-        };
-
+        image.onerror = () => { image.src = fallbackAvatar(); };
         const content = document.createElement('div');
         content.className = 'chat-message-content';
-
         const header = document.createElement('div');
         header.className = 'chat-message-header';
-
         const author = document.createElement('strong');
-        author.textContent = message.username
-            ? `@${message.username}`
-            : (message.name || 'User');
-
+        author.textContent = message.username ? `@${message.username}` : (message.name || 'User');
         const time = document.createElement('small');
         time.textContent = message.timestamp
-            ? new Date(message.timestamp).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit'
-            })
+            ? new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
             : '';
-
         const text = document.createElement('span');
         text.className = 'chat-message-text';
         text.textContent = message.text || '';
-
         header.append(author, time);
         content.append(header, text);
         row.append(image, content);
         box.appendChild(row);
     });
-
     box.scrollTop = box.scrollHeight;
 }
 
 export function listenRoom(code, user) {
     stopListeners();
-
     currentRoom = code;
     currentUser = user;
 
-    const membersRef = ref(db, `rooms/${code}/members`);
-    const messagesRef = ref(db, `rooms/${code}/messages`);
-
+    // members
     unsubscribers.push(
-        onValue(membersRef, snapshot => {
+        onValue(ref(db, `rooms/${code}/members`), snapshot => {
             renderMembers(snapshot.val() || {});
         })
     );
 
+    // messages
     unsubscribers.push(
-        onValue(messagesRef, snapshot => {
+        onValue(ref(db, `rooms/${code}/messages`), snapshot => {
             renderMessages(snapshot.val() || {});
+        })
+    );
+
+    // stream sync — iframe + video, handles late joiners
+    unsubscribers.push(
+        onValue(ref(db, `rooms/${code}/stream`), snapshot => {
+            const stream = snapshot.val();
+            if (!stream || !stream.url) return;
+
+            const player = get('videoPlayer');
+            const iframe = get('embeddedPlayer');
+            const noStream = get('noStream');
+            const status = get('syncStatus');
+
+            if (stream.type === 'embed') {
+                // iframe sync — everyone including late joiners
+                if (iframe && iframe.src !== stream.url) {
+                    iframe.src = stream.url;
+                    iframe.classList.remove('hidden');
+                    if (player) player.classList.add('hidden');
+                    if (noStream) noStream.classList.add('hidden');
+                    if (status) status.textContent = 'Player loaded';
+                }
+            } else if (stream.type === 'video') {
+                if (!player) return;
+                if (player.src !== stream.url) {
+                    player.src = stream.url;
+                    player.classList.remove('hidden');
+                    if (iframe) { iframe.src = 'about:blank'; iframe.classList.add('hidden'); }
+                    if (noStream) noStream.classList.add('hidden');
+                }
+                const diff = Math.abs(player.currentTime - (stream.currentTime || 0));
+                suppressSyncUntil = Date.now() + 500;
+                if (diff > 2) player.currentTime = stream.currentTime || 0;
+                if (!stream.paused && player.paused) player.play().catch(() => {});
+                if (stream.paused && !player.paused) player.pause();
+                if (status) status.textContent = 'Streaming';
+            }
         })
     );
 }
 
 export async function sendMessage(message) {
-    if (!currentRoom || !currentUser) {
-        throw new Error('You are not currently in a room.');
-    }
-
-    if (!currentProfile) {
-        currentProfile = await getUserProfile(currentUser);
-    }
-
+    if (!currentRoom || !currentUser) throw new Error('You are not currently in a room.');
+    if (!currentProfile) currentProfile = await getUserProfile(currentUser);
     await push(ref(db, `rooms/${currentRoom}/messages`), {
         uid: currentUser.uid,
         name: currentProfile.name || 'User',
@@ -314,23 +268,16 @@ export async function sendMessage(message) {
     });
 }
 
-// PLAYER SYNCHRONIZATION
-
 export function enablePlayerSync() {
     stopPlayerSync();
-
     const video = get('videoPlayer');
-
     if (!video || !currentRoom || !currentUser) return;
 
     const publishState = async () => {
         if (Date.now() < suppressSyncUntil || !currentRoom) return;
-
         try {
             await update(ref(db, `rooms/${currentRoom}/stream`), {
-                currentTime: Number.isFinite(video.currentTime)
-                    ? video.currentTime
-                    : 0,
+                currentTime: Number.isFinite(video.currentTime) ? video.currentTime : 0,
                 paused: video.paused,
                 updatedAt: Date.now(),
                 updatedBy: currentUser.uid
@@ -342,74 +289,55 @@ export function enablePlayerSync() {
 
     ['play', 'pause', 'seeked'].forEach(event => {
         video.addEventListener(event, publishState);
-        playerSyncHandlers.push({
-            event,
-            handler: publishState
-        });
+        playerSyncHandlers.push({ event, handler: publishState });
     });
 }
 
-export async function syncPlay() {
-    if (!currentRoom || !currentUser) return;
-
-    const video = get('videoPlayer');
-    if (!video) return;
-
+// called from app.js when a stream is selected
+export async function syncPlay(url, time, type = 'embed') {
+    if (!currentRoom) return;
     await update(ref(db, `rooms/${currentRoom}/stream`), {
-        currentTime: Number.isFinite(video.currentTime)
-            ? video.currentTime
-            : 0,
-        paused: video.paused,
+        url,
+        type,
+        currentTime: time || 0,
+        paused: false,
         updatedAt: Date.now(),
-        updatedBy: currentUser.uid
+        updatedBy: currentUser?.uid || ''
     });
 }
 
 export async function syncToHost() {
-    if (!currentRoom) {
-        throw new Error('You are not currently in a room.');
-    }
-
+    if (!currentRoom) throw new Error('You are not currently in a room.');
     const snapshot = await getData(ref(db, `rooms/${currentRoom}/stream`));
-
     if (!snapshot.exists()) {
         const status = get('syncStatus');
-        if (status) {
-            status.textContent = 'No host playback state is available yet.';
+        if (status) status.textContent = 'No host playback state is available yet.';
+        return;
+    }
+    const state = snapshot.val();
+    const video = get('videoPlayer');
+    const iframe = get('embeddedPlayer');
+    const status = get('syncStatus');
+
+    if (state.type === 'embed' && iframe) {
+        if (iframe.src !== state.url) {
+            iframe.src = state.url;
+            iframe.classList.remove('hidden');
+            if (video) video.classList.add('hidden');
         }
+        if (status) status.textContent = 'Synced to host.';
         return;
     }
 
-    const state = snapshot.val();
-    const video = get('videoPlayer');
-    const status = get('syncStatus');
-
     if (!video) return;
-
     suppressSyncUntil = Date.now() + 1500;
-
-    if (
-        typeof state.currentTime === 'number' &&
-        Number.isFinite(state.currentTime)
-    ) {
-        try {
-            video.currentTime = state.currentTime;
-        } catch (error) {
-            console.warn('Could not seek video:', error);
-        }
+    if (typeof state.currentTime === 'number' && Number.isFinite(state.currentTime)) {
+        try { video.currentTime = state.currentTime; } catch (e) { console.warn(e); }
     }
-
     if (state.paused === false) {
-        try {
-            await video.play();
-        } catch (error) {
-            console.warn('Browser prevented playback:', error);
-        }
+        try { await video.play(); } catch (e) { console.warn(e); }
     } else {
         video.pause();
     }
-
-    if (status) {
-        status.textContent = 'Player synchronized.';
-    }
+    if (status) status.textContent = 'Player synchronized.';
 }

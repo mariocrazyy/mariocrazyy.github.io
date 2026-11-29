@@ -444,7 +444,6 @@ async function selectTitle(item) {
 
 async function loadSeasonEpisodes(item, seasonNumber, autoPlay = true) {
     const episodeList = get('episodeList');
-    const seasonSelect = get('seasonSelect');
     if (!item || item.media_type !== 'tv') return;
     currentSeason = Number(seasonNumber);
     currentEpisodes = [];
@@ -504,72 +503,6 @@ get('seasonSelect')?.addEventListener('change', event => {
     loadSeasonEpisodes(currentItem, seasonNumber, true);
 });
 
-function showQualityPicker(streams) {
-    return new Promise(resolve => {
-        document.getElementById('qualityPicker')?.remove();
-        const overlay = document.createElement('div');
-        overlay.id = 'qualityPicker';
-        overlay.style.cssText = `
-            position:fixed;inset:0;background:rgba(0,0,0,.85);
-            display:flex;align-items:center;justify-content:center;z-index:200;
-        `;
-        const box = document.createElement('div');
-        box.style.cssText = `
-            background:#18181b;border:1px solid #2a2a2e;border-radius:16px;
-            padding:28px;width:460px;max-height:70vh;overflow-y:auto;
-        `;
-        const header = document.createElement('div');
-        header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;';
-        header.innerHTML = '<h3 style="font-size:1rem;color:#f0f0f0;">Select Quality</h3>';
-        const closeBtn = document.createElement('button');
-        closeBtn.textContent = '✕';
-        closeBtn.style.cssText = 'background:none;border:none;color:#888;font-size:16px;cursor:pointer;';
-        closeBtn.addEventListener('click', () => {
-            overlay.remove();
-            resolve({ type: null, url: null });
-        });
-        header.appendChild(closeBtn);
-        box.appendChild(header);
-        if (!streams.length) {
-            const empty = document.createElement('p');
-            empty.style.cssText = 'color:#888;text-align:center;';
-            empty.textContent = 'No streams found.';
-            box.appendChild(empty);
-        } else {
-            streams.slice(0, 10).forEach(stream => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                const name = stream.name || stream.title || 'Unknown';
-                const info = stream.title || '';
-                const quality = name.match(/\d{3,4}p/)?.[0] || '';
-                const size = info.match(/[\d.]+ ?(GB|MB)/i)?.[0] || '';
-                btn.style.cssText = `
-                    display:flex;align-items:center;justify-content:space-between;
-                    width:100%;padding:12px 14px;margin-bottom:8px;
-                    background:#27272a;border:1px solid #3f3f46;border-radius:8px;
-                    color:#f0f0f0;font-size:13px;cursor:pointer;text-align:left;
-                `;
-                btn.innerHTML = `
-                    <div>
-                        <strong style="color:#a78bfa;">${quality || 'Stream'}</strong>
-                        <span style="color:#888;margin-left:8px;">${name.slice(0, 40)}</span>
-                    </div>
-                    <span style="color:#555;font-size:12px;">${size}</span>
-                `;
-                btn.addEventListener('mouseenter', () => { btn.style.background = '#3f3f46'; });
-                btn.addEventListener('mouseleave', () => { btn.style.background = '#27272a'; });
-                btn.addEventListener('click', () => {
-                    overlay.remove();
-                    resolve({ type: 'video', url: stream.url });
-                });
-                box.appendChild(btn);
-            });
-        }
-        overlay.appendChild(box);
-        document.body.appendChild(overlay);
-    });
-}
-
 async function getStreamSource(item, season, episode) {
     const status = get('syncStatus');
     const type = item.media_type === 'tv' ? 'tv' : 'movie';
@@ -585,25 +518,11 @@ async function getStreamSource(item, season, episode) {
         return { type: null, url: null };
     }
     if (!imdbId) return { type: null, url: null };
-    const streamId = type === 'tv'
-        ? `${imdbId}:${season}:${episode}`
-        : imdbId;
-    const torrentioUrl = `https://torrentio.strem.fun/stream/${type === 'tv' ? 'series' : 'movie'}/${streamId}.json`;
-    if (status) status.textContent = 'Fetching streams...';
-    try {
-        const streamRes = await fetch(torrentioUrl);
-        const streamData = await streamRes.json();
-        const streams = streamData.streams || [];
-        if (!streams.length) {
-            if (status) status.textContent = 'No streams found.';
-            return { type: null, url: null };
-        }
-        return await showQualityPicker(streams);
-    } catch (error) {
-        console.error('Torrentio fetch failed:', error);
-        if (status) status.textContent = 'Could not fetch streams.';
-        return { type: null, url: null };
-    }
+    if (status) status.textContent = 'Loading player...';
+    const url = type === 'tv'
+        ? `https://vidsrc.me/embed/tv?imdb=${imdbId}&season=${season}&episode=${episode}`
+        : `https://vidsrc.me/embed/movie?imdb=${imdbId}`;
+    return { type: 'embed', url };
 }
 
 async function loadStream(item, season = 1, episode = 1) {
@@ -637,7 +556,7 @@ async function loadStream(item, season = 1, episode = 1) {
             player.classList.remove('hidden');
             noStream?.classList.add('hidden');
             player.onerror = () => {
-                if (status) status.textContent = 'This video format or source is not supported.';
+                if (status) status.textContent = 'This video format is not supported.';
             };
             player.load();
             player.play();
@@ -649,7 +568,7 @@ async function loadStream(item, season = 1, episode = 1) {
             iframe.src = stream.url;
             iframe.classList.remove('hidden');
             noStream?.classList.add('hidden');
-            if (status) status.textContent = 'Embedded player loaded.';
+            if (status) status.textContent = 'Player loaded';
         } else {
             if (status) status.textContent = 'No streams found for this title.';
         }

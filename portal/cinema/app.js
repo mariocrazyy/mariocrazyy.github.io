@@ -38,6 +38,7 @@ let currentSeasons = [];
 let currentEpisodes = [];
 
 const TMDB_KEY = '72a4d3f43b6f0c1453951bb8e831d70e';
+const API_BASE = 'https://mariocrazyygithubio.vercel.app';
 
 function show(screen) {
     Object.values(screens).forEach(element => {
@@ -518,7 +519,25 @@ async function getStreamSource(item, season, episode) {
         return { type: null, url: null };
     }
     if (!imdbId) return { type: null, url: null };
-    if (status) status.textContent = 'Loading player...';
+    if (status) status.textContent = 'Fetching stream...';
+
+    try {
+        const apiUrl = type === 'tv'
+            ? `${API_BASE}/vidsrc/${imdbId}?s=${season}&e=${episode}`
+            : `${API_BASE}/vidsrc/${imdbId}`;
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error(`API ${res.status}`);
+        const data = await res.json();
+        const streams = data.streams || [];
+        const best = streams.find(s => s.stream_url) || streams[0];
+        if (best?.stream_url) {
+            return { type: 'video', url: best.stream_url };
+        }
+    } catch (e) {
+        console.warn('vidsrc API failed, falling back to embed:', e);
+    }
+
+    // fallback embed
     const url = type === 'tv'
         ? `https://vidsrc.me/embed/tv?imdb=${imdbId}&season=${season}&episode=${episode}`
         : `https://vidsrc.me/embed/movie?imdb=${imdbId}`;
@@ -562,16 +581,16 @@ async function loadStream(item, season = 1, episode = 1) {
             player.play();
             if (status) status.textContent = 'Streaming';
             const { syncPlay } = await import('./room.js');
-            await syncPlay(stream.url, 0);
-    } else if (stream?.type === 'embed' && stream.url) {
-       if (!iframe) throw new Error('Embedded player element is missing.');
-       iframe.src = stream.url;
-       iframe.classList.remove('hidden');
-       noStream?.classList.add('hidden');
-       if (status) status.textContent = 'Player loaded';
-       const { syncPlay } = await import('./room.js');
-       await syncPlay(stream.url, 0, 'embed');
-    } else {
+            await syncPlay(stream.url, 0, 'video');
+        } else if (stream?.type === 'embed' && stream.url) {
+            if (!iframe) throw new Error('Embedded player element is missing.');
+            iframe.src = stream.url;
+            iframe.classList.remove('hidden');
+            noStream?.classList.add('hidden');
+            if (status) status.textContent = 'Player loaded';
+            const { syncPlay } = await import('./room.js');
+            await syncPlay(stream.url, 0, 'embed');
+        } else {
             if (status) status.textContent = 'No streams found for this title.';
         }
     } catch (error) {
@@ -614,6 +633,13 @@ get('syncBtn')?.addEventListener('click', async () => {
     } catch (error) { showError(`Could not synchronize player: ${error.message}`); }
 });
 
+get('startTogetherBtn')?.addEventListener('click', async () => {
+    try {
+        const { startTogether } = await import('./room.js');
+        await startTogether();
+    } catch (error) { showError(`Could not start countdown: ${error.message}`); }
+});
+
 export function enterRoomScreen(code) {
     const display = get('roomCodeDisplay');
     if (display) display.textContent = code;
@@ -625,10 +651,3 @@ export function enterRoomScreen(code) {
         })
         .catch(error => { showError(`Could not load room: ${error.message}`); });
 }
-
-get('startTogetherBtn')?.addEventListener('click', async () => {
-    try {
-        const { startTogether } = await import('./room.js');
-        await startTogether();
-    } catch (error) { showError(`Could not start countdown: ${error.message}`); }
-});

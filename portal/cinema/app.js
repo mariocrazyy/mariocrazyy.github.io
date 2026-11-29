@@ -563,13 +563,15 @@ async function loadStream(item, season = 1, episode = 1) {
             if (status) status.textContent = 'Streaming';
             const { syncPlay } = await import('./room.js');
             await syncPlay(stream.url, 0);
-        } else if (stream?.type === 'embed' && stream.url) {
-            if (!iframe) throw new Error('Embedded player element is missing.');
-            iframe.src = stream.url;
-            iframe.classList.remove('hidden');
-            noStream?.classList.add('hidden');
-            if (status) status.textContent = 'Player loaded';
-        } else {
+    } else if (stream?.type === 'embed' && stream.url) {
+       if (!iframe) throw new Error('Embedded player element is missing.');
+       iframe.src = stream.url;
+       iframe.classList.remove('hidden');
+       noStream?.classList.add('hidden');
+       if (status) status.textContent = 'Player loaded';
+       const { syncPlay } = await import('./room.js');
+       await syncPlay(stream.url, 0, 'embed');
+    } else {
             if (status) status.textContent = 'No streams found for this title.';
         }
     } catch (error) {

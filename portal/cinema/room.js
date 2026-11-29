@@ -202,21 +202,19 @@ export function listenRoom(code, user) {
     currentRoom = code;
     currentUser = user;
 
-    // members
     unsubscribers.push(
         onValue(ref(db, `rooms/${code}/members`), snapshot => {
             renderMembers(snapshot.val() || {});
         })
     );
 
-    // messages
     unsubscribers.push(
         onValue(ref(db, `rooms/${code}/messages`), snapshot => {
             renderMessages(snapshot.val() || {});
         })
     );
 
-    // stream sync — iframe + video, handles late joiners
+    // stream sync
     unsubscribers.push(
         onValue(ref(db, `rooms/${code}/stream`), snapshot => {
             const stream = snapshot.val();
@@ -228,9 +226,19 @@ export function listenRoom(code, user) {
             const status = get('syncStatus');
 
             if (stream.type === 'embed') {
-                // iframe sync — everyone including late joiners
-                if (iframe && iframe.src !== stream.url) {
-                    iframe.src = stream.url;
+                if (!iframe) return;
+                // calculate offset from startedAt so late joiners load mid-stream
+                const startedAt = stream.startedAt || Date.now();
+                const offsetSeconds = Math.floor((Date.now() - startedAt) / 1000);
+                // vidsrc supports &ds=N (delay start) on some endpoints — append if supported
+                let src = stream.url;
+                if (offsetSeconds > 5) {
+                    src = src.includes('?')
+                        ? `${src}&t=${offsetSeconds}`
+                        : `${src}?t=${offsetSeconds}`;
+                }
+                if (iframe.src !== src) {
+                    iframe.src = src;
                     iframe.classList.remove('hidden');
                     if (player) player.classList.add('hidden');
                     if (noStream) noStream.classList.add('hidden');
@@ -251,6 +259,41 @@ export function listenRoom(code, user) {
                 if (stream.paused && !player.paused) player.pause();
                 if (status) status.textContent = 'Streaming';
             }
+        })
+    );
+
+    // countdown sync
+    unsubscribers.push(
+        onValue(ref(db, `rooms/${code}/countdown`), snapshot => {
+            const data = snapshot.val();
+            if (!data || !data.startAt) return;
+            const msUntil = data.startAt - Date.now();
+            const status = get('syncStatus');
+            const countdownDisplay = get('countdownDisplay');
+
+            if (msUntil <= 0) {
+                if (countdownDisplay) countdownDisplay.classList.add('hidden');
+                return;
+            }
+
+            if (countdownDisplay) {
+                countdownDisplay.classList.remove('hidden');
+            }
+
+            const interval = setInterval(() => {
+                const remaining = Math.ceil((data.startAt - Date.now()) / 1000);
+                if (remaining <= 0) {
+                    clearInterval(interval);
+                    if (countdownDisplay) {
+                        countdownDisplay.textContent = 'Go!';
+                        setTimeout(() => countdownDisplay.classList.add('hidden'), 1000);
+                    }
+                    if (status) status.textContent = 'Started — enjoy!';
+                    return;
+                }
+                if (countdownDisplay) countdownDisplay.textContent = `Starting in ${remaining}...`;
+                if (status) status.textContent = `Starting in ${remaining}...`;
+            }, 250);
         })
     );
 }
@@ -293,7 +336,6 @@ export function enablePlayerSync() {
     });
 }
 
-// called from app.js when a stream is selected
 export async function syncPlay(url, time, type = 'embed') {
     if (!currentRoom) return;
     await update(ref(db, `rooms/${currentRoom}/stream`), {
@@ -301,8 +343,18 @@ export async function syncPlay(url, time, type = 'embed') {
         type,
         currentTime: time || 0,
         paused: false,
+        startedAt: Date.now(),
         updatedAt: Date.now(),
         updatedBy: currentUser?.uid || ''
+    });
+}
+
+export async function startTogether() {
+    if (!currentRoom) return;
+    const startAt = Date.now() + 5000;
+    await update(ref(db, `rooms/${currentRoom}/countdown`), {
+        startAt,
+        triggeredBy: currentUser?.uid || ''
     });
 }
 
@@ -320,8 +372,16 @@ export async function syncToHost() {
     const status = get('syncStatus');
 
     if (state.type === 'embed' && iframe) {
-        if (iframe.src !== state.url) {
-            iframe.src = state.url;
+        const startedAt = state.startedAt || Date.now();
+        const offsetSeconds = Math.floor((Date.now() - startedAt) / 1000);
+        let src = state.url;
+        if (offsetSeconds > 5) {
+            src = src.includes('?')
+                ? `${src}&t=${offsetSeconds}`
+                : `${src}?t=${offsetSeconds}`;
+        }
+        if (iframe.src !== src) {
+            iframe.src = src;
             iframe.classList.remove('hidden');
             if (video) video.classList.add('hidden');
         }

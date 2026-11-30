@@ -1,1 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Portal | mario's network</title>
 
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#090a0c;
+  --panel:rgba(25,26,29,.92);
+  --panel2:rgba(52,54,59,.82);
+  --line:rgba(205,209,216,.19);
+  --text:#eeeeef;
+  --muted:#a5a7ac;
+  --accent:#d2d4d8;
+  --accent-ink:#111214;
+}
+
+body{
+  margin:0;
+  min-height:100vh;
+  overflow-x:hidden;
+  padding:0 24px 36px;
+  background:linear-gradient(145deg,#242529 0%,#111215 42%,#08090a 100%);
+  font-family:Tahoma,"Segoe UI",Arial,sans-serif;
+  color:var(--text);
+  line-height:1.4;
+}
+
+#stars{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:0;
+}
+
+.star{
+  position:absolute;
+  width:2px;
+  height:60px;
+  background:linear-gradient(to bottom,transparent,rgba(255,255,255,.85));
+  transform:rotate(45deg);
+  animation:fall linear infinite;
+  opacity:0;
+}
+
+@keyframes fall{
+  0%{transform:translate(0,0) rotate(45deg);opacity:0}
+  10%,85%{opacity:1}
+  100%{transform:translate(-650px,650px) rotate(45deg);opacity:0}
+}
+
+/* Navigation */
+.site-header{
+  position:sticky;
+  top:0;
+  z-index:15;
+  margin:0 -24px;
+  border-bottom:1px solid rgba(215,218,224,.2);
+  background:linear-gradient(180deg,rgba(91,93,99,.42),rgba(22,23,26,.96));
+  box-shadow:0 2px 8px rgba(0,0,0,.4),inset 0 1px rgba(255,255,255,.14);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+
+.nav-inner{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:20px;
+  width:100%;
+  min-height:66px;
+  margin:0;
+  padding:0 3cm 0 24px;
+}
+
+.nav-links{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:clamp(28px,5vw,58px);
+}
+
+.nav-links a{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  min-height:48px;
+  padding:8px 4px;
+  color:#dedfe2;
+  text-decoration:none;
+  font-size:20px;
+  font-weight:400;
+  text-shadow:0 1px 2px #000;
+  white-space:nowrap;
+  transition:color .18s,text-shadow .18s;
+}
+
+.nav-links a:hover{
+  color:#fff;
+  text-shadow:0 0 7px rgba(230,232,236,.35);
+}
+
+.nav-links a:after{
+  content:"";
+  position:absolute;
+  left:50%;
+  right:50%;
+  bottom:1px;
+  height:2px;
+  background:#d5d7db;
+  box-shadow:0 0 5px rgba(220,223,228,.3);
+  transition:left .2s,right .2s;
+}
+
+.nav-links a:hover:after{
+  left:0;
+  right:0;
+}
+
+/* Network branding */
+.network-brand{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:min(980px,100%);
+  margin:16px auto 18px;
+}
+
+.network-brand img{
+  width:34px;
+  height:34px;
+  object-fit:cover;
+  border-radius:50%;
+  border:1px solid rgba(210,213,219,.48);
+  box-shadow:0 1px 4px #000;
+}
+
+.network-brand h1{
+  margin:0;
+  color:#e5e5e7;
+  font-size:16px;
+  font-weight:500;
+  text-shadow:0 1px 2px #000;
+}
+
+/* Main container */
+.box{
+  position:relative;
+  z-index:1;
+  width:min(980px,100%);
+  margin:0 auto;
+  padding:24px;
+  border:1px solid rgba(205,209,216,.2);
+  border-radius:6px;
+  background:rgba(17,18,21,.9);
+  box-shadow:0 8px 24px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.09);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+
+.heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:18px;
+}
+
+.heading h2{
+  margin:0;
+  font-size:22px;
+  font-weight:500;
+  color:#eeeeef;
+}
+
+.heading p{
+  margin:4px 0 0;
+  color:var(--muted);
+  font-size:13px;
+}
+
+/* Directory cards */
+.directories{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+
+.directory{
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:13px;
+  padding:13px;
+  border:1px solid rgba(205,209,216,.15);
+  border-radius:4px;
+  background:rgba(34,35,39,.88);
+  box-shadow:inset 0 1px rgba(255,255,255,.05);
+  color:var(--text);
+  text-decoration:none;
+  transition:border-color .15s,background .15s;
+}
+
+.directory:hover{
+  border-color:rgba(220,223,228,.4);
+  background:rgba(57,58,63,.92);
+}
+
+.directory-icon{
+  flex-shrink:0;
+  width:42px;
+  height:42px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border:1px solid rgba(205,209,216,.22);
+  border-radius:4px;
+  background:linear-gradient(180deg,rgba(100,102,108,.3),rgba(38,39,43,.9));
+  color:#e5e5e7;
+  font-size:18px;
+}
+
+.directory-info{
+  min-width:0;
+  flex:1;
+}
+
+.directory-title{
+  display:block;
+  color:#eeeeef;
+  font-size:14px;
+  font-weight:600;
+}
+
+.directory-description{
+  display:block;
+  margin-top:3px;
+  color:var(--muted);
+  font-size:12px;
+}
+
+.directory-arrow{
+  flex-shrink:0;
+  color:#a5a7ac;
+  font-size:20px;
+  transition:transform .15s;
+}
+
+.directory:hover .directory-arrow{
+  transform:translateX(3px);
+  color:#fff;
+}
+
+.footer{
+  position:relative;
+  z-index:1;
+  width:min(980px,100%);
+  margin:12px auto 0;
+  color:#888b91;
+  font-size:11px;
+  text-align:right;
+}
+
+/* Responsive */
+@media(max-width:900px){
+  .box{width:min(100%,650px)}
+}
+
+@media(max-width:520px){
+  body{
+    padding-left:14px;
+    padding-right:14px;
+  }
+
+  .site-header{margin:0 -14px}
+
+  .nav-inner{
+    min-height:58px;
+    padding:0 3cm 0 14px;
+  }
+
+  .nav-links{
+    gap:clamp(22px,7vw,36px);
+  }
+
+  .nav-links a{
+    font-size:17px;
+  }
+
+  .network-brand{
+    margin:12px auto 16px;
+  }
+
+  .box{padding:16px}
+
+  .directories{
+    grid-template-columns:1fr;
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{
+    scroll-behavior:auto!important;
+    transition:none!important;
+    animation:none!important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header class="site-header">
+  <nav class="nav-inner" aria-label="Main navigation">
+    <div class="nav-links">
+      <a href="/">Home</a>
+    </div>
+  </nav>
+</header>
+
+<div id="stars" aria-hidden="true"></div>
+
+<div class="network-brand" aria-label="mario's network">
+  <img src="https://github.com/mariocrazyy.png" alt="mario's GitHub profile picture">
+  <h1>mario's network</h1>
+</div>
+
+<main class="box">
+
+  <div class="heading">
+    <div>
+      <h2>Portal</h2>
+      <p>Projects and directories across mario's network.</p>
+    </div>
+  </div>
+
+  <div class="directories">
+
+    <a class="directory" href="/cinema/">
+      <span class="directory-icon">▶</span>
+      <span class="directory-info">
+        <span class="directory-title">Cinema</span>
+        <span class="directory-description">MonkeyWatch</span>
+      </span>
+      <span class="directory-arrow">›</span>
+    </a>
+
+    <!-- Add more directories here -->
+
+  </div>
+
+</main>
+
+<div class="footer">mario's network</div>
+
+<script>
+/* Shooting stars */
+(function(){
+  const root=document.getElementById('stars');
+
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+
+  for(let i=0;i<85;i++){
+    const s=document.createElement('div');
+    s.className='star';
+    s.style.left=(Math.random()*150-20)+'vw';
+    s.style.top=(Math.random()*140-40)+'vh';
+    s.style.height=(40+Math.random()*50)+'px';
+    s.style.animationDuration=(4+Math.random()*5)+'s';
+    s.style.animationDelay=(Math.random()*-10)+'s';
+    root.appendChild(s);
+  }
+})();
+</script>
+
+</body>
+</html>

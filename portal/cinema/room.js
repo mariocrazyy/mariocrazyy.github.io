@@ -107,6 +107,15 @@ export async function leaveRoom() {
             console.warn('Could not send leave notification:', error);
         }
         await remove(ref(db, `rooms/${room}/members/${user.uid}`));
+        // delete room if empty
+        try {
+            const membersSnap = await getData(ref(db, `rooms/${room}/members`));
+            if (!membersSnap.exists() || Object.keys(membersSnap.val() || {}).length === 0) {
+                await remove(ref(db, `rooms/${room}`));
+            }
+        } catch (error) {
+            console.warn('Could not clean up empty room:', error);
+        }
     }
     currentRoom = null;
     currentUser = null;
@@ -214,7 +223,7 @@ export function listenRoom(code, user) {
         })
     );
 
-    // stream sync
+    // stream sync — iframe + video, handles late joiners
     unsubscribers.push(
         onValue(ref(db, `rooms/${code}/stream`), snapshot => {
             const stream = snapshot.val();
@@ -227,10 +236,8 @@ export function listenRoom(code, user) {
 
             if (stream.type === 'embed') {
                 if (!iframe) return;
-                // calculate offset from startedAt so late joiners load mid-stream
                 const startedAt = stream.startedAt || Date.now();
                 const offsetSeconds = Math.floor((Date.now() - startedAt) / 1000);
-                // vidsrc supports &ds=N (delay start) on some endpoints — append if supported
                 let src = stream.url;
                 if (offsetSeconds > 5) {
                     src = src.includes('?')
@@ -276,9 +283,7 @@ export function listenRoom(code, user) {
                 return;
             }
 
-            if (countdownDisplay) {
-                countdownDisplay.classList.remove('hidden');
-            }
+            if (countdownDisplay) countdownDisplay.classList.remove('hidden');
 
             const interval = setInterval(() => {
                 const remaining = Math.ceil((data.startAt - Date.now()) / 1000);

@@ -1,3 +1,4 @@
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 
 import {
@@ -18,7 +19,8 @@ import {
     update,
     push,
     remove,
-    runTransaction
+    runTransaction,
+    onDisconnect
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
 const firebaseConfig = {
@@ -49,5 +51,6 @@ export {
     update,
     push,
     remove,
-    runTransaction
+    runTransaction,
+    onDisconnect
 };

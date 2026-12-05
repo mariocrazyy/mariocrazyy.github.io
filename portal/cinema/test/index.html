@@ -1,933 +1,1656 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#080808">
-<meta name="color-scheme" content="dark">
-<title>MonkeyWatch</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#09090b">
+    <title>MonkeyWatch</title>
+    <link id="favicon" rel="icon">
+
 <style>
-  :root {
-    --bg: #080808;
-    --panel: #111;
-    --raise: #181818;
-    --line: #262626;
-    --text: #ece9e4;
-    --mute: #8d8984;
-    --err: #e28b7e;
-    color-scheme: dark;
-  }
-
-  * {
-    box-sizing: border-box;
-  }
-
-  html,
-  body {
-    margin: 0;
-    min-height: 100%;
-    background: var(--bg);
-    color: var(--text);
-  }
-
-  body {
-    font: 15px/1.5 ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
-
-  .hidden {
-    display: none !important;
-  }
-
-  h1,
-  h2,
-  h3,
-  p,
-  ul {
-    margin: 0;
-    padding: 0;
-  }
-
-  ul {
-    list-style: none;
-  }
-
-  button,
-  input,
-  select {
-    font: inherit;
-    color: inherit;
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
-  }
-
-  input,
-  select {
-    width: 100%;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 11px 13px;
-  }
-
-  input::placeholder {
-    color: #5c5955;
-  }
-
-  input:focus-visible,
-  select:focus-visible {
-    outline: none;
-    border-color: var(--text);
-  }
-
-  select {
-    appearance: none;
-    cursor: pointer;
-  }
-
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    border: 1px solid transparent;
-    border-radius: 10px;
-    padding: 10px 16px;
-    background: var(--text);
-    color: var(--bg);
-    font-weight: 600;
-    cursor: pointer;
-    transition: opacity .15s;
-  }
-
-  .btn:hover {
-    opacity: .88;
-  }
-
-  .btn:disabled {
-    opacity: .45;
-    cursor: default;
-  }
-
-  .btn.ghost {
-    background: transparent;
-    color: var(--text);
-    border-color: var(--line);
-  }
-
-  .btn.ghost:hover {
-    background: var(--raise);
-    opacity: 1;
-  }
-
-  .btn.link {
-    background: none;
-    border: 0;
-    color: var(--mute);
-    padding: 6px 0;
-    font-weight: 400;
-  }
-
-  .btn.link:hover {
-    color: var(--text);
-    opacity: 1;
-  }
-
-  .btn.block {
-    width: 100%;
-  }
-
-  .mark {
-    font-weight: 700;
-    font-size: 1.25rem;
-    letter-spacing: -.03em;
-  }
-
-  .muted {
-    color: var(--mute);
-  }
-
-  .status {
-    min-height: 1.3em;
-    font-size: .875rem;
-    color: var(--mute);
-  }
-
-  .stack {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .or {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--mute);
-    font-size: .8rem;
-  }
-
-  .or::before,
-  .or::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--line);
-  }
-
-  .auth {
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    padding: 24px;
-  }
-
-  .auth-card {
-    width: 100%;
-    max-width: 380px;
-    display: flex;
-    flex-direction: column;
-    gap: 28px;
-  }
-
-  .auth-card h1 {
-    font-size: 2.2rem;
-    letter-spacing: -.04em;
-    line-height: 1.1;
-  }
-
-  .top {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 14px 20px;
-    border-bottom: 1px solid var(--line);
-    flex-wrap: wrap;
-  }
-
-  .grow {
-    flex: 1;
-  }
-
-  .who {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .who img {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    object-fit: cover;
-    background: var(--raise);
-  }
-
-  #roomCodeInput {
-    text-transform: uppercase;
-    letter-spacing: .18em;
-    font-weight: 600;
-  }
-
-  .code {
-    font-weight: 700;
-    letter-spacing: .18em;
-  }
-
-  .search {
-    position: relative;
-    flex: 1;
-    min-width: 220px;
-    max-width: 520px;
-    display: flex;
-    gap: 8px;
-  }
-
-  .results {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    right: 0;
-    background: var(--raise);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    max-height: 60vh;
-    overflow: auto;
-    padding: 6px 8px;
-    z-index: 20;
-  }
-
-  .result-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px;
-    border-radius: 8px;
-    cursor: pointer;
-  }
-
-  .result-item:hover {
-    background: var(--panel);
-  }
-
-  .result-item img {
-    width: 40px;
-    height: 60px;
-    object-fit: cover;
-    border-radius: 4px;
-    background: var(--panel);
-  }
-
-  .result-item div {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .result-item small {
-    color: var(--mute);
-  }
-
-  .room {
-    display: grid;
-    grid-template-columns: minmax(0,1fr) 340px;
-    gap: 16px;
-    padding: 16px 20px;
-  }
-
-  .stage {
-    position: relative;
-    aspect-ratio: 16/9;
-    background: #000;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    overflow: hidden;
-  }
-
-  .stage video,
-  .stage iframe {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: 0;
-    background: #000;
-  }
-
-  .empty {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    text-align: center;
-    padding: 24px;
-    color: var(--mute);
-  }
-
-  .bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 12px;
-  }
-
-  .side {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    min-width: 0;
-  }
-
-  .panel {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .panel h3 {
-    font-size: .95rem;
-  }
-
-  .episodes {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    max-height: 260px;
-    overflow: auto;
-  }
-
-  .episode-item {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    text-align: left;
-    background: var(--raise);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 9px 12px;
-    cursor: pointer;
-  }
-
-  .episode-item:hover {
-    border-color: #444;
-  }
-
-  .episode-item.active {
-    border-color: var(--text);
-  }
-
-  .episode-item small {
-    color: var(--mute);
-  }
-
-  .log {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-height: 200px;
-    max-height: 340px;
-    overflow: auto;
-    font-size: .9rem;
-  }
-
-  .compose {
-    display: flex;
-    gap: 8px;
-  }
-
-  .countdown {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: rgba(0,0,0,.7);
-    font-size: 4rem;
-    font-weight: 700;
-  }
-
-  .modal {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,.72);
-    display: grid;
-    place-items: center;
-    padding: 16px;
-    z-index: 50;
-  }
-
-  .modal-card {
-    width: 100%;
-    max-width: 460px;
-    max-height: 92vh;
-    overflow: auto;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .modal-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .modal-card h2 {
-    font-size: 1.25rem;
-    letter-spacing: -.02em;
-  }
-
-  .avatar-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .avatar-row img {
-    width: 64px;
-    height: 64px;
-    border-radius: 50%;
-    object-fit: cover;
-    background: var(--raise);
-  }
-
-  .rule {
-    height: 1px;
-    background: var(--line);
-    margin: 4px 0;
-  }
-
-  .home {
-    position: relative;
-    min-height: 100vh;
-  }
-
-  .pill-bar {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    padding: 18px 28px;
-  }
-
-  .pill {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 6px;
-    background: rgba(20, 20, 20, 0.72);
-    backdrop-filter: blur(14px);
-    border-radius: 999px;
-  }
-
-  .pill.who {
-    padding: 6px 14px 6px 8px;
-    gap: 10px;
-  }
-
-  .tab {
-    border: 0;
-    background: none;
-    color: var(--mute);
-    font-weight: 600;
-    padding: 9px 18px;
-    border-radius: 999px;
-    cursor: pointer;
-  }
-
-  .tab:hover {
-    color: var(--text);
-  }
-
-  .tab.active {
-    background: rgba(255, 255, 255, 0.12);
-    color: var(--text);
-  }
-
-  .charts .tab {
-    padding: 4px 10px;
-  }
-
-  .hero {
-    position: relative;
-    min-height: 78vh;
-    display: flex;
-    align-items: flex-end;
-    padding: 0 28px 64px;
-    overflow: hidden;
-  }
-
-  .hero-bg {
-    position: absolute;
-    inset: 0;
-    background: var(--raise) center top / cover no-repeat;
-  }
-
-  .hero-bg::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(to top, var(--bg) 2%, rgba(8, 8, 8, 0.35) 45%, rgba(8, 8, 8, 0.15)),
-      linear-gradient(to right, rgba(8, 8, 8, 0.7), transparent 55%);
-  }
-
-  .hero-copy {
-    position: relative;
-    max-width: 560px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .hero-copy h1 {
-    font-size: clamp(2.2rem, 5vw, 3.8rem);
-    letter-spacing: -0.04em;
-    line-height: 1.02;
-  }
-
-  .meta {
-    display: flex;
-    gap: 14px;
-    font-weight: 600;
-    font-size: 0.9rem;
-  }
-
-  .lede {
-    color: #cfccc6;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .btn.play {
-    align-self: flex-start;
-    padding: 13px 28px;
-    border-radius: 999px;
-    font-size: 1.05rem;
-  }
-
-  .dots {
-    position: absolute;
-    right: 28px;
-    bottom: 64px;
-    display: flex;
-    gap: 8px;
-  }
-
-  .dot {
-    width: 40px;
-    height: 3px;
-    border: 0;
-    padding: 0;
-    border-radius: 2px;
-    background: rgba(255, 255, 255, 0.28);
-    cursor: pointer;
-  }
-
-  .dot.on {
-    background: #fff;
-  }
-
-  .shelf {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 24px;
-    padding: 0 28px 48px;
-    margin-top: -28px;
-  }
-
-  .shelf-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 12px;
-  }
-
-  .shelf-head h2 {
-    font-size: 1.4rem;
-    letter-spacing: -0.02em;
-  }
-
-  .arrows,
-  .charts {
-    display: flex;
-    gap: 8px;
-  }
-
-  .arrow {
-    width: 36px;
-    height: 36px;
-    border: 0;
-    border-radius: 50%;
-    background: var(--raise);
-    font-size: 1.3rem;
-    line-height: 1;
-    cursor: pointer;
-  }
-
-  .row {
-    display: flex;
-    gap: 14px;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-  }
-
-  .card {
-    flex: 0 0 190px;
-    aspect-ratio: 2 / 3;
-    border: 0;
-    padding: 0;
-    border-radius: 12px;
-    overflow: hidden;
-    background: var(--raise);
-    cursor: pointer;
-    scroll-snap-align: start;
-  }
-
-  .card img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .shelf-side {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .rank {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .rank li {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    cursor: pointer;
-  }
-
-  .rank b {
-    width: 1.6em;
-    font-size: 1.1rem;
-  }
-
-  .rank img {
-    width: 36px;
-    height: 54px;
-    object-fit: cover;
-    border-radius: 4px;
-  }
-
-  @media (max-width: 900px) {
-    .room {
-      grid-template-columns: 1fr;
-      padding: 12px;
-    }
-    .shelf {
-      grid-template-columns: 1fr;
-      padding: 0 16px 40px;
-    }
-    .hero {
-      padding: 0 16px 56px;
-    }
-    .pill-bar {
-      padding: 14px 16px;
-    }
-    .dots {
-      right: 16px;
-      bottom: 56px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
     * {
-      transition: none !important;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
     }
-  }
 
+    :root {
+        color-scheme: dark;
+        --background: #09090b;
+        --surface: #111114;
+        --surface-2: #18181d;
+        --surface-hover: #222229;
+        --border: #292930;
+        --text: #f5f5f7;
+        --muted: #92929e;
+        --accent: #e50914;
+        --accent-hover: #ff2632;
+        --danger: #ff777d;
+        --radius: 10px;
+    }
+
+    html {
+        min-height: 100%;
+        background: var(--background);
+    }
+
+    body {
+        min-height: 100vh;
+        background:
+            radial-gradient(ellipse at 50% -25%, #292027 0%, transparent 55%),
+            var(--background);
+        color: var(--text);
+        font: 14px Arial, Helvetica, sans-serif;
+    }
+
+    button, input, select {
+        font: inherit;
+    }
+
+    button {
+        cursor: pointer;
+    }
+
+    button:disabled {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    input, select {
+        outline: none;
+    }
+
+    .hidden {
+        display: none !important;
+    }
+
+    .muted {
+        color: var(--muted);
+    }
+
+    ::selection {
+        background: var(--accent);
+        color: white;
+    }
+
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #35353d;
+        border-radius: 20px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #50505b;
+    }
+
+    .loading-screen {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    /* Shared branding */
+
+    .brand {
+        font-size: 34px;
+        font-weight: 900;
+        letter-spacing: -1.8px;
+    }
+
+    .brand span,
+    .topbar-brand span {
+        color: var(--accent);
+    }
+
+    .topbar-brand {
+        font-size: 24px;
+        font-weight: 900;
+        letter-spacing: -1px;
+        white-space: nowrap;
+    }
+
+    /* Buttons */
+
+    .button {
+        padding: 10px 15px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--surface-2);
+        color: var(--text);
+        font-weight: 700;
+        transition: background .15s, border-color .15s, transform .15s;
+    }
+
+    .button:hover {
+        background: var(--surface-hover);
+        border-color: #45454f;
+    }
+
+    .button:active {
+        transform: scale(.98);
+    }
+
+    .button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: white;
+    }
+
+    .button.primary:hover {
+        background: var(--accent-hover);
+        border-color: var(--accent-hover);
+    }
+
+    .button.danger {
+        color: var(--danger);
+    }
+
+    .icon-button {
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-2);
+        color: var(--text);
+        transition: background .15s;
+    }
+
+    .icon-button:hover {
+        background: var(--surface-hover);
+    }
+
+    .icon-button svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    /* Inputs */
+
+    .input {
+        width: 100%;
+        min-width: 0;
+        padding: 12px 13px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: #0c0c0f;
+        color: var(--text);
+        transition: border-color .15s, background .15s;
+    }
+
+    .input:focus {
+        border-color: var(--accent);
+        background: #111114;
+    }
+
+    .input::placeholder {
+        color: #70707b;
+    }
+
+    /* Authentication */
+
+    .auth-screen {
+        position: relative;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 95px 20px 30px;
+        background:
+            linear-gradient(to bottom, #09090b44, #09090b),
+            radial-gradient(ellipse at center, #3b171b 0%, #171014 45%, #09090b 85%);
+    }
+
+    .auth-site-nav {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        min-height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 25px;
+        padding: 0 5%;
+        border-bottom: 1px solid #ffffff0d;
+        background: #09090bd9;
+        backdrop-filter: blur(16px);
+    }
+
+    .auth-site-nav a {
+        color: var(--muted);
+        text-decoration: none;
+        font-weight: 700;
+        transition: color .15s;
+    }
+
+    .auth-site-nav a:hover,
+    .auth-site-nav a:focus-visible {
+        color: white;
+    }
+
+    .auth-card {
+        width: 100%;
+        max-width: 420px;
+        padding: 38px;
+        background: #111114f2;
+        border: 1px solid #ffffff13;
+        border-radius: 12px;
+        text-align: center;
+        box-shadow: 0 25px 100px #0009;
+        backdrop-filter: blur(20px);
+    }
+
+    .auth-heading {
+        margin-top: 25px;
+        font-size: 23px;
+        font-weight: 800;
+    }
+
+    .auth-description {
+        margin: 12px 0 25px;
+        color: var(--muted);
+        line-height: 1.6;
+    }
+
+    .auth-field {
+        margin-top: 15px;
+        text-align: left;
+    }
+
+    .auth-field label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--text);
+        font-weight: 700;
+    }
+
+    .auth-field .input {
+        padding: 12px;
+    }
+
+    .auth-field-status {
+        min-height: 16px;
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.4;
+    }
+
+    .auth-submit {
+        width: 100%;
+        margin-top: 19px;
+        padding: 13px;
+    }
+
+    .auth-inline-row {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 9px;
+    }
+
+    .auth-link {
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: #ff626b;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+    }
+
+    .auth-link:hover {
+        text-decoration: underline;
+    }
+
+    .auth-switch {
+        margin-top: 19px;
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .auth-switch .auth-link {
+        margin-left: 5px;
+        font-weight: 700;
+    }
+
+    .auth-divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 21px 0 15px;
+        color: var(--muted);
+        font-size: 11px;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+        content: '';
+        height: 1px;
+        flex: 1;
+        background: var(--border);
+    }
+
+    .google-button {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 13px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--surface-2);
+        color: var(--text);
+        font-weight: 700;
+        transition: background .15s;
+    }
+
+    .google-button:hover {
+        background: var(--surface-hover);
+    }
+
+    .google-button svg {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 18px;
+    }
+
+    .auth-status {
+        min-height: 18px;
+        margin-top: 13px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    /* Lobby */
+
+    .lobby-screen {
+        min-height: 100vh;
+    }
+
+    .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        min-height: 70px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px 5%;
+        border-bottom: 1px solid #ffffff10;
+        background: #09090beF;
+        backdrop-filter: blur(18px);
+    }
+
+    .lobby-nav {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        margin-right: auto;
+        margin-left: 25px;
+    }
+
+    .lobby-nav a {
+        color: var(--muted);
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    .lobby-nav a:hover,
+    .lobby-nav a:focus-visible {
+        color: white;
+    }
+
+    .profile-area {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .profile-avatar {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--surface-hover);
+        border: 1px solid #ffffff20;
+    }
+
+    .profile-name {
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 700;
+    }
+
+    .lobby-content {
+        width: 100%;
+        max-width: 1150px;
+        margin: auto;
+        padding: 75px 25px;
+    }
+
+    .welcome-title {
+        font-size: clamp(28px, 4vw, 42px);
+        font-weight: 900;
+        letter-spacing: -1.5px;
+    }
+
+    .welcome-description {
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 15px;
+    }
+
+    .lobby-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 20px;
+        margin-top: 42px;
+    }
+
+    .panel {
+        position: relative;
+        min-height: 220px;
+        padding: 30px;
+        border: 1px solid #ffffff12;
+        border-radius: 12px;
+        background:
+            linear-gradient(145deg, #1a1a20, #101013);
+        box-shadow: 0 15px 40px #0003;
+        transition: border-color .2s, transform .2s;
+    }
+
+    .panel:hover {
+        border-color: #e509144d;
+        transform: translateY(-3px);
+    }
+
+    .panel h2 {
+        font-size: 21px;
+        margin-bottom: 11px;
+    }
+
+    .panel p {
+        color: var(--muted);
+        line-height: 1.6;
+        margin-bottom: 25px;
+        max-width: 380px;
+    }
+
+    .panel-input-row {
+        display: flex;
+        gap: 9px;
+    }
+
+    .panel-input-row .input {
+        flex: 1;
+    }
+
+    .panel-input-row button {
+        white-space: nowrap;
+    }
+
+    /* Room */
+
+    .room-screen {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .room-topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        min-height: 66px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 12px 4%;
+        border-bottom: 1px solid #ffffff12;
+        background: #09090bef;
+        backdrop-filter: blur(18px);
+    }
+
+    .room-heading {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        min-width: 0;
+    }
+
+    .room-heading h2 {
+        font-size: 20px;
+        font-weight: 900;
+        letter-spacing: -.5px;
+    }
+
+    .room-code {
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .room-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .room-layout {
+        width: 100%;
+        max-width: 1650px;
+        margin: 0 auto;
+        padding: 25px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 330px;
+        gap: 22px;
+        flex: 1;
+    }
+
+    .room-main {
+        min-width: 0;
+    }
+
+    .search-section {
+        position: relative;
+        margin-bottom: 18px;
+    }
+
+    .search-row {
+        display: flex;
+        gap: 9px;
+    }
+
+    .search-row .input {
+        flex: 1;
+        padding: 13px 15px;
+        background: #111114;
+    }
+
+    .search-results {
+        position: absolute;
+        z-index: 15;
+        top: calc(100% + 7px);
+        left: 0;
+        right: 0;
+        max-height: 360px;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        background: #141418;
+        box-shadow: 0 15px 45px #0009;
+    }
+
+    .result-item {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 12px;
+        border-bottom: 1px solid var(--border);
+        cursor: pointer;
+        transition: background .15s;
+    }
+
+    .result-item:last-child {
+        border-bottom: none;
+    }
+
+    .result-item:hover {
+        background: var(--surface-hover);
+    }
+
+    .result-item img {
+        width: 46px;
+        height: 64px;
+        object-fit: cover;
+        border-radius: 5px;
+        background: var(--surface-2);
+    }
+
+    .result-item div {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .result-item small {
+        color: var(--muted);
+    }
+
+    /* Player and episodes */
+
+    .watch-layout {
+        display: flex;
+        align-items: stretch;
+        gap: 13px;
+        width: 100%;
+    }
+
+    .episode-sidebar {
+        width: 205px;
+        min-width: 205px;
+        max-height: 100%;
+        padding: 16px;
+        background: #111114;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        overflow-y: auto;
+    }
+
+    .episode-sidebar h3 {
+        margin-bottom: 14px;
+        font-size: 15px;
+    }
+
+    .episode-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin-top: 12px;
+    }
+
+    .episode-item {
+        padding: 11px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface-2);
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+        transition: background .15s, border-color .15s;
+    }
+
+    .episode-item:hover {
+        background: var(--surface-hover);
+        border-color: #555560;
+    }
+
+    .episode-item.active {
+        background: #3a1116;
+        border-color: var(--accent);
+        color: white;
+    }
+
+    .player-container {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border: 1px solid #ffffff17;
+        border-radius: 9px;
+        background: #000;
+        box-shadow: 0 15px 45px #0007;
+    }
+
+    .player-container video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #000;
+    }
+
+    .watch-layout .player-container {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .no-stream {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 10px;
+        color: var(--muted);
+        text-align: center;
+        padding: 20px;
+        background:
+            radial-gradient(ellipse at center, #211216 0%, #0c0c0f 65%);
+    }
+
+    .no-stream strong {
+        color: var(--text);
+        font-size: 21px;
+        font-weight: 800;
+    }
+
+    .player-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 14px;
+        flex-wrap: wrap;
+    }
+
+    .sync-status {
+        color: var(--muted);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+        margin-right: auto;
+    }
+
+    .countdown-display {
+        font-size: 1.5rem;
+        font-weight: 900;
+        color: var(--accent);
+        text-align: center;
+        padding: 10px 0;
+        width: 100%;
+    }
+
+    /* Sidebar */
+
+    .room-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        min-width: 0;
+    }
+
+    .sidebar-panel {
+        padding: 18px;
+        border: 1px solid #ffffff12;
+        border-radius: 9px;
+        background: #111114;
+        min-width: 0;
+        box-shadow: 0 10px 30px #0002;
+    }
+
+    .sidebar-panel h3 {
+        font-size: 15px;
+        margin-bottom: 15px;
+        font-weight: 800;
+    }
+
+    .members-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .member-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text);
+        min-width: 0;
+    }
+
+    .member-item img {
+        width: 34px !important;
+        height: 34px !important;
+        flex: 0 0 34px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--surface-hover);
+        border: 1px solid #ffffff1a;
+    }
+
+    .member-details {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .member-details strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+    }
+
+    .member-details small {
+        color: var(--muted);
+        font-size: 11px;
+    }
+
+    /* Chat */
+
+    .chat-messages {
+        height: 300px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        margin-bottom: 13px;
+        padding-right: 3px;
+    }
+
+    .chat-message {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 4px 0;
+        overflow-wrap: anywhere;
+        line-height: 1.4;
+    }
+
+    .chat-avatar {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--surface-hover);
+    }
+
+    .chat-message-content {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .chat-message-header {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .chat-message-header strong {
+        color: #ff626b;
+        font-size: 13px;
+    }
+
+    .chat-message-header small {
+        color: var(--muted);
+        font-size: 10px;
+    }
+
+    .chat-message-text {
+        color: var(--text);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+
+    .chat-system-message {
+        text-align: center;
+        color: var(--muted);
+        font-size: 11px;
+        padding: 8px 4px;
+        opacity: .85;
+    }
+
+    .chat-input-row {
+        display: flex;
+        gap: 7px;
+    }
+
+    .chat-input-row .input {
+        flex: 1;
+    }
+
+    /* Modals */
+
+    .modal {
+        position: fixed;
+        z-index: 30;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: #000c;
+        backdrop-filter: blur(8px);
+    }
+
+    .modal-card {
+        width: 100%;
+        max-width: 450px;
+        max-height: 90vh;
+        overflow-y: auto;
+        padding: 27px;
+        border: 1px solid #ffffff18;
+        border-radius: 11px;
+        background: #151519;
+        box-shadow: 0 25px 90px #000b;
+    }
+
+    .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 22px;
+    }
+
+    .modal-header h2 {
+        font-size: 20px;
+    }
+
+    .modal-close {
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 24px;
+    }
+
+    .modal-close:hover {
+        color: white;
+    }
+
+    .setting-group {
+        margin-bottom: 17px;
+    }
+
+    .setting-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--text);
+        font-weight: 700;
+    }
+
+    .setting-description {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .modal-buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        margin-top: 23px;
+    }
+
+    .status-message {
+        min-height: 18px;
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .account-settings-section {
+        margin-top: 26px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        text-align: left;
+    }
+
+    .account-settings-section h3 {
+        margin-bottom: 14px;
+        font-size: 15px;
+    }
+
+    .account-settings-section .setting-group {
+        margin-top: 14px;
+    }
+
+    .account-settings-section .button {
+        margin-top: 9px;
+    }
+
+    .account-password-input {
+        margin-top: 9px;
+    }
+
+    .account-action-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .account-action-row .button {
+        flex-shrink: 0;
+        margin-top: 0;
+    }
+
+    .account-action-row .setting-description {
+        margin-top: 4px;
+    }
+
+    .avatar-preview {
+        width: 82px;
+        height: 82px;
+        display: block;
+        margin: 0 auto 12px;
+        border: 2px solid var(--border);
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--surface-hover);
+    }
+
+    .avatar-file-row {
+        display: flex;
+        justify-content: center;
+        margin: 0 auto 20px;
+    }
+
+    .file-input-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .file-label {
+        display: inline-block;
+        padding: 9px 14px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--surface-2);
+        color: var(--text);
+        cursor: pointer;
+        transition: background .15s;
+    }
+
+    .file-label:hover {
+        background: var(--surface-hover);
+    }
+
+    /* Responsive */
+
+    @media (max-width: 1000px) {
+        .room-layout {
+            grid-template-columns: minmax(0, 1fr) 290px;
+            padding: 18px;
+            gap: 15px;
+        }
+
+        .episode-sidebar {
+            width: 175px;
+            min-width: 175px;
+        }
+    }
+
+    @media (max-width: 850px) {
+        .room-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .room-sidebar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .chat-panel {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .auth-site-nav {
+            min-height: 58px;
+            justify-content: center;
+            padding: 0 18px;
+        }
+
+        .auth-card {
+            padding: 27px 20px;
+        }
+
+        .auth-screen {
+            padding-top: 76px;
+        }
+
+        .topbar {
+            padding: 10px 14px;
+            flex-wrap: wrap;
+        }
+
+        .topbar-brand {
+            font-size: 21px;
+        }
+
+        .lobby-nav {
+            gap: 12px;
+            margin-left: 0;
+        }
+
+        .lobby-content {
+            padding: 40px 15px;
+        }
+
+        .lobby-grid {
+            grid-template-columns: 1fr;
+            margin-top: 28px;
+        }
+
+        .panel {
+            min-height: auto;
+            padding: 23px;
+        }
+
+        .profile-name {
+            display: none;
+        }
+
+        .room-topbar {
+            padding: 12px;
+        }
+
+        .room-layout {
+            padding: 12px;
+        }
+
+        .room-sidebar {
+            display: flex;
+        }
+
+        .panel-input-row {
+            flex-direction: column;
+        }
+
+        .player-controls {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .room-heading {
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .room-heading h2 {
+            width: 100%;
+        }
+
+        .watch-layout {
+            flex-direction: column;
+        }
+
+        .episode-sidebar {
+            width: 100%;
+            min-width: 0;
+            max-height: 220px;
+        }
+
+        .search-row {
+            flex-wrap: wrap;
+        }
+
+        .search-row .input {
+            width: 100%;
+        }
+
+        .search-row button {
+            width: 100%;
+        }
+
+        .modal-card {
+            padding: 21px;
+        }
+
+        .account-action-row {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
 </style>
 </head>
+
 <body>
 
-<main id="authScreen" class="auth hidden">
-  <div class="auth-card">
-    <div class="stack">
-      <span class="mark">monkeywatch</span>
-      <h1>Watch together, in sync.</h1>
-    </div>
+    <section id="loadingScreen" class="loading-screen">
+        Loading MonkeyWatch...
+    </section>
 
-    <div id="signInView" class="stack">
-      <input id="signInEmail" type="email" placeholder="Email" autocomplete="email" aria-label="Email">
-      <input id="signInPassword" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
-      <button id="signInBtn" type="button" class="btn block">Sign in</button>
-      <button id="forgotPasswordBtn" type="button" class="btn link">Forgot password</button>
-      <div class="or">or</div>
-      <button id="googleBtn" type="button" class="btn ghost block">Continue with Google</button>
-      <button id="showSignUpBtn" type="button" class="btn link">Create an account</button>
-    </div>
+    <section id="authScreen" class="auth-screen hidden">
+        <nav class="auth-site-nav" aria-label="Main website navigation">
+            <a href="https://mariosnet.mooo.com/">Home</a>
+            <a href="https://mariosnet.mooo.com/portal">Portal</a>
+        </nav>
 
-    <div id="signUpView" class="stack hidden">
-      <input id="signUpUsernameInput" type="text" placeholder="Username" autocomplete="username" aria-label="Username" maxlength="20">
-      <p id="signUpUsernameStatus" class="status">3–20 characters: lowercase letters, numbers, and underscores.</p>
-      <input id="signUpEmailInput" type="email" placeholder="Email" autocomplete="email" aria-label="Email">
-      <p id="signUpEmailStatus" class="status"></p>
-      <input id="signUpPasswordInput" type="password" placeholder="Password (6+ characters)" autocomplete="new-password" aria-label="Password">
-      <button id="signUpBtn" type="button" class="btn block">Create account</button>
-      <button id="backToSignInBtn" type="button" class="btn link">Back to sign in</button>
-    </div>
+        <div class="auth-card">
+            <div class="brand">Monkey<span>Watch</span></div>
 
-    <p id="authStatus" class="status" role="status"></p>
-  </div>
-</main>
+            <div id="signInView">
+                <h2 class="auth-heading">Welcome back</h2>
+                <p class="auth-description">Sign in to watch together with your friends.</p>
 
-<main id="lobbyScreen" class="home hidden">
-  <header class="pill-bar">
-    <span class="mark">monkeywatch</span>
-    <nav class="pill" aria-label="Browse">
-      <button type="button" class="tab active" data-feed="home">Home</button>
-      <button type="button" class="tab" data-feed="movies">Movies</button>
-      <button type="button" class="tab" data-feed="series">Series</button>
-      <button type="button" class="tab" data-feed="anime">Anime</button>
-    </nav>
-    <div class="pill who">
-      <img id="userAvatar" alt="">
-      <span id="userName"></span>
-      <button id="profileSettingsBtn" type="button" class="btn link">Settings</button>
-      <button id="signOutBtn" type="button" class="btn link">Sign out</button>
-    </div>
-  </header>
+                <div class="auth-field">
+                    <label for="signInEmail">Email</label>
+                    <input id="signInEmail" class="input" type="email" placeholder="you@example.com" autocomplete="email">
+                </div>
 
-  <section class="hero">
-    <div id="heroBg" class="hero-bg"></div>
-    <div class="hero-copy">
-      <h1 id="heroTitle"></h1>
-      <p id="heroMeta" class="meta"></p>
-      <p id="heroText" class="lede"></p>
-      <button id="heroPlay" type="button" class="btn play">
-        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
-        Play
-      </button>
-    </div>
-    <div id="heroDots" class="dots"></div>
-  </section>
+                <div class="auth-field">
+                    <label for="signInPassword">Password</label>
+                    <input id="signInPassword" class="input" type="password" placeholder="Your password" autocomplete="current-password">
+                </div>
 
-  <section class="shelf">
-    <div class="shelf-main">
-      <div class="shelf-head">
-        <h2 id="rowTitle">Trending this week</h2>
-        <div class="arrows">
-          <button id="rowPrev" type="button" class="arrow" aria-label="Scroll left">&lsaquo;</button>
-          <button id="rowNext" type="button" class="arrow" aria-label="Scroll right">&rsaquo;</button>
+                <div class="auth-inline-row">
+                    <button id="forgotPasswordBtn" class="auth-link" type="button">Forgot password?</button>
+                </div>
+
+                <button id="signInBtn" class="button primary auth-submit" type="button">Sign in</button>
+
+                <p class="auth-switch">
+                    Don't have an account?
+                    <button id="showSignUpBtn" class="auth-link" type="button">Sign up</button>
+                </p>
+            </div>
+
+            <div id="signUpView" class="hidden">
+                <h2 class="auth-heading">Create an account</h2>
+                <p class="auth-description">Choose a username and create your account.</p>
+
+                <div class="auth-field">
+                    <label for="signUpUsernameInput">Username</label>
+                    <input id="signUpUsernameInput" class="input" type="text" placeholder="username" maxlength="20" autocomplete="username">
+                    <p id="signUpUsernameStatus" class="auth-field-status">3–20 characters: lowercase letters, numbers, and underscores.</p>
+                </div>
+
+                <div class="auth-field">
+                    <label for="signUpEmailInput">Email</label>
+                    <input id="signUpEmailInput" class="input" type="email" placeholder="you@example.com" autocomplete="email">
+                    <p id="signUpEmailStatus" class="auth-field-status"></p>
+                </div>
+
+                <div class="auth-field">
+                    <label for="signUpPasswordInput">Password</label>
+                    <input id="signUpPasswordInput" class="input" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="new-password">
+                </div>
+
+                <button id="signUpBtn" class="button primary auth-submit" type="button">Create account</button>
+
+                <p class="auth-switch">
+                    Already have an account?
+                    <button id="backToSignInBtn" class="auth-link" type="button">Sign in</button>
+                </p>
+            </div>
+
+            <div class="auth-divider"><span>OR</span></div>
+
+            <button id="googleBtn" class="google-button" type="button">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.88c-.58 2.96-2.25 5.47-4.73 7.16l7.62 5.91c4.45-4.1 7.21-10.14 7.21-17.54Z"/>
+                    <path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.98-6.19Z"/>
+                    <path fill="#34A853" d="M24 48c6.47 0 11.91-2.13 15.88-5.91l-7.62-5.91c-2.11 1.42-4.81 2.26-8.26 2.26-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/>
+                </svg>
+                <span>Continue with Google</span>
+            </button>
+
+            <p id="authStatus" class="auth-status" role="status" aria-live="polite"></p>
         </div>
-      </div>
-      <div id="row" class="row"></div>
-    </div>
+    </section>
 
-    <aside class="shelf-side">
-      <div class="panel">
-        <h3>Watch together</h3>
-        <button id="createRoomBtn" type="button" class="btn">Create room</button>
-        <input id="roomCodeInput" type="text" placeholder="Room code" maxlength="6" autocomplete="off" aria-label="Room code">
-        <button id="joinRoomBtn" type="button" class="btn ghost">Join room</button>
-      </div>
-      <div class="panel">
-        <div class="shelf-head">
-          <h3>Top 10</h3>
-          <div class="charts">
-            <button type="button" class="tab active" data-chart="day">Today</button>
-            <button type="button" class="tab" data-chart="week">Week</button>
-          </div>
+    <section id="lobbyScreen" class="lobby-screen hidden">
+        <header class="topbar">
+            <div class="topbar-brand">Monkey<span>Watch</span></div>
+
+            <nav class="lobby-nav" aria-label="Main website navigation">
+                <a href="https://mariosnet.mooo.com/">Home</a>
+                <a href="https://mariosnet.mooo.com/portal">Portal</a>
+            </nav>
+
+            <div class="profile-area">
+                <img id="userAvatar" class="profile-avatar" src="" alt="Profile">
+                <span id="userName" class="profile-name">User</span>
+
+                <button id="profileSettingsBtn" class="icon-button" title="Edit profile" aria-label="Edit profile" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
+                    </svg>
+                </button>
+
+                <button id="tabSettingsBtn" class="icon-button" title="Website settings" aria-label="Website settings" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 2.94-.08-.02a1.7 1.7 0 0 0-1.76.4l-.06.06h-3.4l-.04-.08a1.7 1.7 0 0 0-1.5-1.02h-.1l-2.94-1.7.02-.08a1.7 1.7 0 0 0-.4-1.76l-.06-.06v-3.4l.08-.04a1.7 1.7 0 0 0 1.02-1.5v-.1l1.7-2.94.08.02a1.7 1.7 0 0 0 1.76-.4l.06-.06h3.4l.04.08a1.7 1.7 0 0 0 1.5 1.02h.1l2.94 1.7-.02.08a1.7 1.7 0 0 0 .4 1.76l.06.06v3.4Z"/>
+                    </svg>
+                </button>
+
+                <button id="signOutBtn" class="button" type="button">Sign out</button>
+            </div>
+        </header>
+
+        <main class="lobby-content">
+            <h1 class="welcome-title">Welcome to MonkeyWatch</h1>
+            <p class="welcome-description">Your next movie night starts here. Create a room or join your friends.</p>
+
+            <div class="lobby-grid">
+                <div class="panel">
+                    <h2>Create a room</h2>
+                    <p>Start a new room and invite your friends using its code.</p>
+                    <button id="createRoomBtn" class="button primary" type="button">Create room</button>
+                </div>
+
+                <div class="panel">
+                    <h2>Join a room</h2>
+                    <p>Enter a room code to join an existing session.</p>
+                    <div class="panel-input-row">
+                        <input id="roomCodeInput" class="input" type="text" placeholder="Enter room code" maxlength="12">
+                        <button id="joinRoomBtn" class="button primary" type="button">Join</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <section id="roomScreen" class="room-screen hidden">
+        <header class="room-topbar">
+            <div class="room-heading">
+                <h2>MonkeyWatch</h2>
+                <span class="room-code">Room: <strong id="roomCodeDisplay">------</strong></span>
+                <button id="copyCodeBtn" class="button" type="button">Copy code</button>
+            </div>
+
+            <div class="room-actions">
+                <button id="leaveRoomBtn" class="button danger" type="button">Leave room</button>
+            </div>
+        </header>
+
+        <main class="room-layout">
+            <div class="room-main">
+                <div class="search-section">
+                    <div class="search-row">
+                        <input id="searchInput" class="input" type="text" placeholder="Search movies and TV shows...">
+                        <button id="searchBtn" class="button primary" type="button">Search</button>
+                    </div>
+                    <div id="searchResults" class="search-results hidden"></div>
+                </div>
+
+                <div class="watch-layout">
+                    <aside id="episodeSidebar" class="episode-sidebar hidden">
+                        <h3>Episodes</h3>
+
+                        <select id="seasonSelect" class="input">
+                            <option value="">Select season</option>
+                        </select>
+
+                        <div id="episodeList" class="episode-list">
+                            <span class="muted">Select a season.</span>
+                        </div>
+                    </aside>
+
+                    <div class="player-container">
+                        <video id="videoPlayer" class="hidden" controls playsinline></video>
+
+                        <iframe id="embeddedPlayer" class="hidden" allowfullscreen allow="autoplay; fullscreen" style="width:100%;height:100%;border:none;position:absolute;inset:0;"></iframe>
+
+                        <div id="noStream" class="no-stream">
+                            <strong>Nothing playing</strong>
+                            <span>Search for a movie or TV show to get started.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="player-controls">
+                    <span id="syncStatus" class="sync-status">Waiting for playback...</span>
+                    <button id="syncBtn" class="button" type="button">Sync with host</button>
+                    <button id="startTogetherBtn" class="button" type="button">Start Together</button>
+                    <div id="countdownDisplay" class="countdown-display hidden"></div>
+                </div>
+            </div>
+
+            <aside class="room-sidebar">
+                <div class="sidebar-panel">
+                    <h3>Members</h3>
+                    <div id="membersList" class="members-list">
+                        <span class="muted">Loading members...</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-panel chat-panel">
+                    <h3>Room chat</h3>
+                    <div id="chatMessages" class="chat-messages"></div>
+                    <div class="chat-input-row">
+                        <input id="chatInput" class="input" type="text" placeholder="Write a message..." maxlength="500">
+                        <button id="chatSendBtn" class="button primary" type="button">Send</button>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </section>
+
+    <div id="profileSettingsModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Edit profile</h2>
+                <button class="modal-close" id="closeProfileSettings" aria-label="Close" type="button">×</button>
+            </div>
+
+            <img id="profileAvatarPreview" class="avatar-preview" src="" alt="Avatar preview">
+
+            <div class="avatar-file-row">
+                <input id="profileAvatarFileInput" class="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                <label for="profileAvatarFileInput" class="file-label">Browse files</label>
+            </div>
+
+            <p id="profileAvatarFileName" class="setting-description" style="text-align:center; margin-top:-12px; margin-bottom:18px;">No new picture selected.</p>
+
+            <div class="setting-group">
+                <label for="profileNameInput">Display name</label>
+                <input id="profileNameInput" class="input" type="text" maxlength="30" placeholder="Your display name">
+            </div>
+
+            <div class="setting-group">
+                <label for="profileUsernameInput">Username</label>
+                <input id="profileUsernameInput" class="input" type="text" maxlength="20" placeholder="username" autocomplete="off">
+                <p id="profileUsernameStatus" class="setting-description">3–20 characters: lowercase letters, numbers, and underscores.</p>
+            </div>
+
+            <div class="modal-buttons">
+                <button id="closeProfileSettingsBottom" class="button" type="button">Cancel</button>
+                <button id="saveProfileBtn" class="button primary" type="button">Save changes</button>
+            </div>
+
+            <div class="account-settings-section">
+                <h3>Account settings</h3>
+                <p id="accountEmailLabel" class="setting-description">Signed in with your account email.</p>
+
+                <div class="setting-group">
+                    <label for="newAccountEmailInput">Change email</label>
+                    <input id="newAccountEmailInput" class="input" type="email" placeholder="New email address" autocomplete="email">
+                    <input id="accountReauthPasswordInput" class="input account-password-input" type="password" placeholder="Current password (email accounts)" autocomplete="current-password">
+                    <button id="changeAccountEmailBtn" class="button" type="button">Send email change link</button>
+                </div>
+
+                <div class="setting-group account-action-row">
+                    <div>
+                        <strong>Google account</strong>
+                        <p id="googleLinkStatus" class="setting-description">Check connection status.</p>
+                    </div>
+                    <button id="linkGoogleBtn" class="button" type="button">Link Google</button>
+                </div>
+
+                <div class="setting-group account-action-row">
+                    <div>
+                        <strong>Password</strong>
+                        <p class="setting-description">Send a password reset link to your current email.</p>
+                    </div>
+                    <button id="resetAccountPasswordBtn" class="button" type="button">Reset password</button>
+                </div>
+            </div>
+
+            <div id="profileSettingsStatus" class="status-message" role="status"></div>
         </div>
-        <ol id="top10" class="rank"></ol>
-      </div>
-    </aside>
-  </section>
-  <p id="homeStatus" class="status" role="status"></p>
-</main>
-
-<main id="roomScreen" class="hidden">
-  <header class="top">
-    <span class="mark">monkeywatch</span>
-    <div class="search">
-      <input id="searchInput" type="search" placeholder="Search movies and series" aria-label="Search movies and series">
-      <button id="searchBtn" type="button" class="btn">Search</button>
-      <div id="searchResults" class="results hidden"></div>
-    </div>
-    <span class="grow"></span>
-    <span id="roomCodeDisplay" class="code"></span>
-    <button id="copyCodeBtn" type="button" class="btn ghost">Copy code</button>
-    <button id="leaveRoomBtn" type="button" class="btn ghost">Leave</button>
-  </header>
-
-  <section class="room">
-    <div>
-      <div class="stage">
-        <video id="videoPlayer" class="hidden" controls playsinline></video>
-        <iframe id="embeddedPlayer" class="hidden" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="Player"></iframe>
-        <div id="noStream" class="empty">Search for a movie or series to start watching.</div>
-        <!-- FILL: room.js element ids were not provided; match #countdown to whatever room.js queries -->
-        <div id="countdown" class="countdown hidden"></div>
-      </div>
-      <div class="bar">
-        <span id="syncStatus" class="status grow" role="status"></span>
-        <button id="syncBtn" type="button" class="btn ghost">Sync to host</button>
-        <button id="startTogetherBtn" type="button" class="btn">Start together</button>
-      </div>
     </div>
 
-    <aside class="side">
-      <div id="episodeSidebar" class="panel hidden">
-        <h3>Episodes</h3>
-        <select id="seasonSelect" aria-label="Season"></select>
-        <div id="episodeList" class="episodes"></div>
-      </div>
-      <div class="panel">
-        <h3>In the room</h3>
-        <!-- FILL: memberList and chatMessages ids are unconfirmed, match them to room.js -->
-        <ul id="memberList"></ul>
-      </div>
-      <div class="panel">
-        <h3>Chat</h3>
-        <div id="chatMessages" class="log"></div>
-        <div class="compose">
-          <input id="chatInput" type="text" placeholder="Message" autocomplete="off" aria-label="Message">
-          <button id="chatSendBtn" type="button" class="btn">Send</button>
+    <div id="tabSettingsModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Website settings</h2>
+                <button id="closeTabSettings" class="modal-close" aria-label="Close" type="button">×</button>
+            </div>
+
+            <div class="setting-group">
+                <label for="tabTitleInput">Tab title</label>
+                <input id="tabTitleInput" class="input" type="text" placeholder="MonkeyWatch" maxlength="60">
+            </div>
+
+            <div class="setting-group">
+                <label for="tabIconUrlInput">Tab icon URL</label>
+                <input id="tabIconUrlInput" class="input" type="url" placeholder="https://example.com/icon.png">
+            </div>
+
+            <div class="setting-group">
+                <label for="tabIconFileInput">Or upload an icon</label>
+                <input id="tabIconFileInput" class="input" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon">
+                <p class="setting-description">Maximum file size: 1 MB. This setting lasts for this browser tab session.</p>
+            </div>
+
+            <div id="localUrlStatus" class="status-message" role="status"></div>
+
+            <div class="modal-buttons">
+                <button id="resetTabSettingsBtn" class="button danger" type="button">Reset</button>
+                <button id="closeTabSettingsBottom" class="button" type="button">Cancel</button>
+                <button id="saveTabSettingsBtn" class="button primary" type="button">Save</button>
+            </div>
         </div>
-      </div>
-    </aside>
-  </section>
-</main>
-
-<div id="profileSettingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
-  <div class="modal-card">
-    <div class="modal-head">
-      <h2 id="profileTitle">Profile settings</h2>
-      <button id="profileCloseBtn" type="button" class="btn link">Close</button>
     </div>
 
-    <div class="avatar-row">
-      <img id="profileAvatarPreview" alt="">
-      <div class="stack">
-        <button id="profileAvatarFileBtn" type="button" class="btn ghost">Choose picture</button>
-        <span id="profileAvatarFileName" class="status">No file selected</span>
-        <input id="profileAvatarFileInput" type="file" accept="image/*" class="hidden">
-      </div>
-    </div>
+    <script>
+        const $ = id => document.getElementById(id);
+        const favicon = $('favicon');
+        const originalTitle = 'MonkeyWatch';
 
-    <input id="profileNameInput" type="text" placeholder="Display name" maxlength="30" aria-label="Display name">
-    <input id="profileUsernameInput" type="text" placeholder="Username" maxlength="20" aria-label="Username">
+        const loadingScreen = $('loadingScreen');
+        const appScreens = [
+            $('authScreen'),
+            $('lobbyScreen'),
+            $('roomScreen')
+        ];
 
-    <div class="rule"></div>
+        const screenObserver = new MutationObserver(() => {
+            const screenIsVisible = appScreens.some(screen =>
+                screen && !screen.classList.contains('hidden')
+            );
 
-    <p id="accountEmailLabel" class="muted"></p>
-    <input id="newAccountEmailInput" type="email" placeholder="New email address" aria-label="New email address">
-    <input id="accountReauthPasswordInput" type="password" placeholder="Current password" autocomplete="current-password" aria-label="Current password">
-    <button id="changeAccountEmailBtn" type="button" class="btn ghost">Send email change link</button>
-    <button id="resetAccountPasswordBtn" type="button" class="btn ghost">Reset password</button>
+            if (screenIsVisible) loadingScreen?.classList.add('hidden');
+        });
 
-    <p id="googleLinkStatus" class="muted"></p>
-    <button id="linkGoogleBtn" type="button" class="btn ghost">Link Google</button>
+        appScreens.forEach(screen => {
+            if (screen) {
+                screenObserver.observe(screen, {
+                    attributes: true,
+                    attributeFilter: ['class']
+                });
+            }
+        });
 
-    <p id="profileSettingsStatus" class="status" role="status"></p>
-    <button id="saveProfileBtn" type="button" class="btn">Save changes</button>
-  </div>
-</div>
+        function closeModal(id) {
+            $(id)?.classList.add('hidden');
+        }
 
-<script>
-(function () {
-  var modal = document.getElementById('profileSettingsModal');
-  document.getElementById('profileCloseBtn').addEventListener('click', function () { modal.classList.add('hidden'); });
-  modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.add('hidden'); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') modal.classList.add('hidden'); });
-}());
-</script>
-<script type="module" src="./app.js"></script>
-<script type="module" src="./home.js"></script>
+        $('tabSettingsBtn').addEventListener('click', () => {
+            $('tabSettingsModal').classList.remove('hidden');
+        });
+
+        $('profileSettingsBtn').addEventListener('click', () => {
+            $('profileSettingsModal').classList.remove('hidden');
+        });
+
+        $('closeTabSettings').addEventListener('click', () => closeModal('tabSettingsModal'));
+        $('closeTabSettingsBottom').addEventListener('click', () => closeModal('tabSettingsModal'));
+        $('closeProfileSettings').addEventListener('click', () => closeModal('profileSettingsModal'));
+        $('closeProfileSettingsBottom').addEventListener('click', () => closeModal('profileSettingsModal'));
+
+        $('tabSettingsModal').addEventListener('click', event => {
+            if (event.target === $('tabSettingsModal')) closeModal('tabSettingsModal');
+        });
+
+        $('profileSettingsModal').addEventListener('click', event => {
+            if (event.target === $('profileSettingsModal')) closeModal('profileSettingsModal');
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                closeModal('tabSettingsModal');
+                closeModal('profileSettingsModal');
+            }
+        });
+
+        $('saveTabSettingsBtn').addEventListener('click', async () => {
+            const status = $('localUrlStatus');
+            const title = $('tabTitleInput').value.trim();
+            const iconUrl = $('tabIconUrlInput').value.trim();
+            const file = $('tabIconFileInput').files[0];
+            let icon = iconUrl;
+
+            if (file) {
+                if (file.size > 1024 * 1024 || !file.type.startsWith('image/')) {
+                    status.textContent = 'Choose an image smaller than 1 MB.';
+                    return;
+                }
+
+                try {
+                    icon = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(file);
+                    });
+                } catch {
+                    status.textContent = 'Could not read the selected image.';
+                    return;
+                }
+            }
+
+            if (iconUrl) {
+                try {
+                    const parsed = new URL(iconUrl);
+                    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error();
+                } catch {
+                    status.textContent = 'Enter a valid icon URL.';
+                    return;
+                }
+            }
+
+            document.title = title || originalTitle;
+
+            if (icon) {
+                favicon.href = icon;
+                sessionStorage.setItem('monkeyWatchTabIcon', icon);
+            } else {
+                favicon.removeAttribute('href');
+                sessionStorage.removeItem('monkeyWatchTabIcon');
+            }
+
+            sessionStorage.setItem('monkeyWatchTabTitle', document.title);
+            status.textContent = 'Tab settings applied for this session.';
+            closeModal('tabSettingsModal');
+        });
+
+        $('resetTabSettingsBtn').addEventListener('click', () => {
+            document.title = originalTitle;
+            favicon.removeAttribute('href');
+            sessionStorage.removeItem('monkeyWatchTabTitle');
+            sessionStorage.removeItem('monkeyWatchTabIcon');
+            $('tabTitleInput').value = '';
+            $('tabIconUrlInput').value = '';
+            $('tabIconFileInput').value = '';
+            $('localUrlStatus').textContent = 'Tab settings reset.';
+        });
+
+        const savedTitle = sessionStorage.getItem('monkeyWatchTabTitle');
+        const savedIcon = sessionStorage.getItem('monkeyWatchTabIcon');
+
+        if (savedTitle) document.title = savedTitle;
+        if (savedIcon) favicon.href = savedIcon;
+    </script>
+
+    <script type="module" src="./app.js"></script>
 </body>
 </html>

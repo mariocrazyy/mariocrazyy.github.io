@@ -1,4 +1,3 @@
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 
 import {
@@ -7,7 +6,12 @@ import {
     signInWithPopup,
     signOut,
     onAuthStateChanged,
-    updateProfile
+    updateProfile,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    sendPasswordResetEmail,
+    fetchSignInMethodsForEmail,
+    deleteUser
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 import {
@@ -24,7 +28,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
 const firebaseConfig = {
-    apiKey: "AIzaSyBGEa0nP_OZhOYSkv1x3Ra7ZTmR8HniYE4",
+    apiKey: "AIzaSyBGEa0bP_OZhOYSkv1x3Ra7ZTmR8HniYE4",
     authDomain: "cinema-9faf8.firebaseapp.com",
     databaseURL: "https://cinema-9faf8-default-rtdb.firebaseio.com",
     projectId: "cinema-9faf8",
@@ -44,6 +48,11 @@ export {
     signOut,
     onAuthStateChanged,
     updateProfile,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    sendPasswordResetEmail,
+    fetchSignInMethodsForEmail,
+    deleteUser,
     ref,
     set,
     get,

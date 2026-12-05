@@ -1,599 +1,253 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<meta name="color-scheme" content="dark">
 <title>MonkeyWatch</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#090b0e;--panel:#15191e;--muted:#9299a3;--accent:#e5e5e5;--line:#ffffff16}
+:root{--bg:#080808;--panel:#111;--raise:#181818;--line:#262626;--text:#ece9e4;--mute:#8d8984;--err:#e28b7e;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#fff;font-family:"DM Sans",sans-serif}
-button,input{font:inherit}
-button{cursor:pointer;border:0;color:inherit}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text)}
+body{font:15px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .hidden{display:none!important}
-header{height:76px;position:fixed;z-index:20;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:0 4%;background:linear-gradient(#080a0dcc,transparent)}
-.logo{font-size:23px;font-weight:800;letter-spacing:-1px;cursor:pointer}
-.logo span{color:#aaa}
-nav,.nav-right{display:flex;align-items:center;gap:8px;background:#171b20c9;padding:7px;border:1px solid var(--line);border-radius:40px;backdrop-filter:blur(16px)}
-nav button,.nav-right button{background:transparent;padding:10px 15px;border-radius:30px;color:#b8bdc4;font-weight:700}
-nav button.active,nav button:hover,.nav-right button:hover{background:#ffffff17;color:#fff}
-.nav-right{gap:4px}
-.nav-right button{padding:10px 13px}
-#userLabel{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-main{padding-top:76px}
-.hero{height:min(690px,76vw);min-height:500px;position:relative;background:#17191d center 30%/cover no-repeat;display:flex;align-items:flex-end}
-.hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#090b0eeb 0%,#090b0e91 42%,transparent 100%),linear-gradient(0deg,#090b0e 0%,transparent 65%)}
-.hero-content{position:relative;z-index:1;padding:0 4% 85px;max-width:660px}
-.hero h1{font-size:clamp(38px,5vw,68px);line-height:.98;margin:15px 0;letter-spacing:-2px}
-.hero p{color:#d2d4d7;line-height:1.6;max-width:540px}
-.meta{display:flex;flex-wrap:wrap;gap:14px;color:#d4d4d4;font-size:13px;font-weight:600}
-.meta span:first-child{color:#f4c65e}
-.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:#bfc3c8;font-weight:700}
-.actions{display:flex;gap:10px;margin-top:25px}
-.btn{padding:13px 22px;border-radius:30px;background:#fff;color:#111;font-weight:800}
-.btn.secondary{background:#ffffff19;color:#fff;border:1px solid #ffffff22}
-.btn:hover{transform:translateY(-1px);filter:brightness(.92)}
-.content{padding:26px 4% 70px}
-.section-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 16px}
-.section-head h2{font-size:20px;margin:0}
-.section-head select{background:#171b20;color:#fff;border:1px solid var(--line);padding:9px 12px;border-radius:9px}
-.movie-row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:15px}
-.movie-card{min-width:0;cursor:pointer;transition:.2s}
-.movie-card:hover{transform:translateY(-5px)}
-.movie-card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:9px;background:#20242a}
-.movie-card h3{font-size:14px;margin:9px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.movie-card small{color:var(--muted)}
-.search-panel{position:fixed;z-index:40;top:85px;right:4%;width:min(440px,92vw);background:#15191e;border:1px solid var(--line);border-radius:15px;padding:15px;box-shadow:0 20px 70px #000b}
-.search-panel input,.field{width:100%;background:#0d1014;border:1px solid var(--line);color:white;padding:13px;border-radius:9px;outline:none}
-.search-results{max-height:430px;overflow:auto;margin-top:10px}
-.search-result{display:flex;gap:12px;align-items:center;padding:9px;border-radius:9px;cursor:pointer}
-.search-result:hover{background:#ffffff12}
-.search-result img{width:45px;height:65px;object-fit:cover;border-radius:5px}
-.search-result small{display:block;color:var(--muted);margin-top:5px}
-.overlay{position:fixed;inset:0;z-index:50;background:#000c;display:grid;place-items:center;padding:20px;overflow:auto}
-.modal{background:#15191e;border:1px solid var(--line);border-radius:17px;width:min(520px,100%);padding:25px;max-height:90vh;overflow:auto}
-.modal h2{margin-top:0}
-.modal p{color:var(--muted);line-height:1.5}
-.modal input{margin:7px 0}
-.modal button{margin-top:10px}
-.status{color:#d5c28c;font-size:13px;min-height:20px}
-.detail{width:min(850px,100%);padding:0;overflow:hidden}
-.detail-backdrop{height:300px;background:center/cover;position:relative}
-.detail-backdrop:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#15191e,transparent 80%)}
-.detail-body{padding:0 25px 25px;margin-top:-65px;position:relative}
-.detail-body h2{font-size:32px;margin:8px 0}
-.detail-body p{max-width:700px}
-.room-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;padding:25px 4%;min-height:calc(100vh - 76px)}
-.player-wrap{background:#000;border-radius:12px;overflow:hidden;position:relative;aspect-ratio:16/9}
-#videoPlayer{width:100%;height:100%;display:block;background:#000}
-.player-placeholder{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#aaa}
-.player-placeholder input{max-width:400px;margin:12px auto}
-.room-side{background:#15191e;border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:500px}
-.room-side h3{padding:0 16px}
-.room-code{margin:0 16px;padding:12px;background:#ffffff0b;border-radius:8px;display:flex;justify-content:space-between;align-items:center}
-.members{padding:12px 16px;border-bottom:1px solid var(--line);color:#bbb;font-size:13px}
-.chat{padding:12px 16px;flex:1;overflow:auto;max-height:350px}
-.chat-message{margin:10px 0;font-size:13px;overflow-wrap:anywhere}
-.chat-message strong{display:block;color:#ddd;margin-bottom:3px}
-.chat-form{display:flex;gap:7px;padding:12px;border-top:1px solid var(--line)}
-.chat-form input{min-width:0;flex:1}
-.chat-form button{background:#fff;color:#111;border-radius:8px;padding:0 14px;font-weight:700}
-.room-top{display:flex;align-items:center;justify-content:space-between;padding:18px 4%;border-bottom:1px solid var(--line)}
-.room-top h2{margin:0;font-size:18px}
-.empty{color:var(--muted);padding:20px 0}
-@media(max-width:950px){.movie-row{grid-template-columns:repeat(4,minmax(0,1fr))}.room-layout{grid-template-columns:1fr}.room-side{min-height:400px}}
-@media(max-width:650px){header{padding:0 12px}.logo{font-size:18px}nav{gap:0}nav button{padding:9px 8px;font-size:11px}.nav-right{gap:0}.nav-right button{padding:9px 8px}.hero{min-height:540px}.hero-content{padding:0 20px 65px}.content{padding:20px}.movie-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.room-layout{padding:14px}.room-top{padding:15px}}
+h1,h2,h3,p,ul{margin:0;padding:0}
+ul{list-style:none}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+
+input,select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+input::placeholder{color:#5c5955}
+input:focus-visible,select:focus-visible{outline:none;border-color:var(--text)}
+select{appearance:none;cursor:pointer}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:10px 16px;background:var(--text);color:var(--bg);font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn:hover{opacity:.88}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--line)}
+.btn.ghost:hover{background:var(--raise);opacity:1}
+.btn.link{background:none;border:0;color:var(--mute);padding:6px 0;font-weight:400}
+.btn.link:hover{color:var(--text);opacity:1}
+.btn.block{width:100%}
+
+.mark{font-weight:700;font-size:1.25rem;letter-spacing:-.03em}
+.muted{color:var(--mute)}
+.status{min-height:1.3em;font-size:.875rem;color:var(--mute)}
+.stack{display:flex;flex-direction:column;gap:12px}
+.or{display:flex;align-items:center;gap:12px;color:var(--mute);font-size:.8rem}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.auth{min-height:100vh;display:grid;place-items:center;padding:24px}
+.auth-card{width:100%;max-width:380px;display:flex;flex-direction:column;gap:28px}
+.auth-card h1{font-size:2.2rem;letter-spacing:-.04em;line-height:1.1}
+
+.top{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.grow{flex:1}
+.who{display:flex;align-items:center;gap:10px}
+.who img{width:32px;height:32px;border-radius:50%;object-fit:cover;background:var(--raise)}
+
+.lobby{max-width:880px;margin:0 auto;padding:56px 20px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column;gap:16px}
+.tile h2{font-size:1.4rem;letter-spacing:-.02em}
+#roomCodeInput{text-transform:uppercase;letter-spacing:.18em;font-weight:600}
+
+.code{font-weight:700;letter-spacing:.18em}
+.search{position:relative;flex:1;min-width:220px;max-width:520px;display:flex;gap:8px}
+.results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--raise);border:1px solid var(--line);border-radius:12px;max-height:60vh;overflow:auto;padding:6px 8px;z-index:20}
+.result-item{display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;cursor:pointer}
+.result-item:hover{background:var(--panel)}
+.result-item img{width:40px;height:60px;object-fit:cover;border-radius:4px;background:var(--panel)}
+.result-item div{display:flex;flex-direction:column}
+.result-item small{color:var(--mute)}
+
+.room{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px 20px}
+.stage{position:relative;aspect-ratio:16/9;background:#000;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.stage video,.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute)}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.panel h3{font-size:.95rem}
+.episodes{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.episode-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:var(--raise);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer}
+.episode-item:hover{border-color:#444}
+.episode-item.active{border-color:var(--text)}
+.episode-item small{color:var(--mute)}
+.log{display:flex;flex-direction:column;gap:6px;min-height:200px;max-height:340px;overflow:auto;font-size:.9rem}
+.compose{display:flex;gap:8px}
+.countdown{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.7);font-size:4rem;font-weight:700}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:16px;z-index:50}
+.modal-card{width:100%;max-width:460px;max-height:92vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.modal-head{display:flex;justify-content:space-between;align-items:center}
+.modal-card h2{font-size:1.25rem;letter-spacing:-.02em}
+.avatar-row{display:flex;align-items:center;gap:14px}
+.avatar-row img{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--raise)}
+.rule{height:1px;background:var(--line);margin:4px 0}
+
+@media (max-width:900px){
+  .room{grid-template-columns:1fr;padding:12px}
+  .lobby{grid-template-columns:1fr;padding:32px 16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 
-<header>
-  <div class="logo" onclick="goHome()">monkey<span>watch</span></div>
-  <nav>
-    <button class="active" data-page="home">Home</button>
-    <button data-page="movie">Movies</button>
-    <button data-page="tv">Series</button>
-    <button data-page="anime">Anime</button>
-    <button data-page="upcoming">Schedule</button>
-  </nav>
-  <div class="nav-right">
-    <button id="searchToggle">Search</button>
-    <button id="joinToggle">Join</button>
-    <button id="accountToggle">Account</button>
-  </div>
-</header>
+<main id="authScreen" class="auth hidden">
+  <div class="auth-card">
+    <div class="stack">
+      <span class="mark">monkeywatch</span>
+      <h1>Watch together, in sync.</h1>
+    </div>
 
-<main id="homePage">
-  <section class="hero" id="hero">
-    <div class="hero-content">
-      <div class="eyebrow">Featured title</div>
-      <h1 id="heroTitle">Discover something to watch</h1>
-      <div class="meta" id="heroMeta"></div>
-      <p id="heroOverview">Find your next movie night.</p>
-      <div class="actions">
-        <button class="btn" id="heroDetails">View details</button>
-        <button class="btn secondary" id="heroRoom">Create room</button>
-      </div>
+    <div id="signInView" class="stack">
+      <input id="signInEmail" type="email" placeholder="Email" autocomplete="email" aria-label="Email">
+      <input id="signInPassword" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+      <button id="signInBtn" type="button" class="btn block">Sign in</button>
+      <button id="forgotPasswordBtn" type="button" class="btn link">Forgot password</button>
+      <div class="or">or</div>
+      <button id="googleBtn" type="button" class="btn ghost block">Continue with Google</button>
+      <button id="showSignUpBtn" type="button" class="btn link">Create an account</button>
+    </div>
+
+    <div id="signUpView" class="stack hidden">
+      <input id="signUpUsernameInput" type="text" placeholder="Username" autocomplete="username" aria-label="Username" maxlength="20">
+      <p id="signUpUsernameStatus" class="status">3–20 characters: lowercase letters, numbers, and underscores.</p>
+      <input id="signUpEmailInput" type="email" placeholder="Email" autocomplete="email" aria-label="Email">
+      <p id="signUpEmailStatus" class="status"></p>
+      <input id="signUpPasswordInput" type="password" placeholder="Password (6+ characters)" autocomplete="new-password" aria-label="Password">
+      <button id="signUpBtn" type="button" class="btn block">Create account</button>
+      <button id="backToSignInBtn" type="button" class="btn link">Back to sign in</button>
+    </div>
+
+    <p id="authStatus" class="status" role="status"></p>
+  </div>
+</main>
+
+<main id="lobbyScreen" class="hidden">
+  <header class="top">
+    <span class="mark">monkeywatch</span>
+    <span class="grow"></span>
+    <div class="who">
+      <img id="userAvatar" alt="">
+      <span id="userName"></span>
+    </div>
+    <button id="profileSettingsBtn" type="button" class="btn ghost">Settings</button>
+    <button id="signOutBtn" type="button" class="btn ghost">Sign out</button>
+  </header>
+  <section class="lobby">
+    <div class="tile">
+      <h2>Start a room</h2>
+      <p class="muted">Get a six-character code and share it with the people you are watching with.</p>
+      <button id="createRoomBtn" type="button" class="btn">Create room</button>
+    </div>
+    <div class="tile">
+      <h2>Join a room</h2>
+      <p class="muted">Enter the code you were given.</p>
+      <input id="roomCodeInput" type="text" placeholder="ABC123" maxlength="6" autocomplete="off" aria-label="Room code">
+      <button id="joinRoomBtn" type="button" class="btn">Join room</button>
     </div>
   </section>
-  <div class="content">
-    <section>
-      <div class="section-head"><h2 id="popularHeading">Popular</h2><select id="sortSelect"><option value="popular">Popular</option><option value="top_rated">Top rated</option><option value="now_playing">Now playing</option></select></div>
-      <div class="movie-row" id="popularGrid"></div>
-    </section>
-    <section>
-      <div class="section-head"><h2>Trending this week</h2></div>
-      <div class="movie-row" id="trendingGrid"></div>
-    </section>
-    <section>
-      <div class="section-head"><h2>Coming soon</h2></div>
-      <div class="movie-row" id="upcomingGrid"></div>
-    </section>
-  </div>
 </main>
 
-<main id="browsePage" class="hidden">
-  <div class="content">
-    <div class="section-head"><h2 id="browseTitle">Movies</h2></div>
-    <div class="movie-row" id="browseGrid"></div>
-    <button class="btn secondary" id="loadMore">Load more</button>
-  </div>
-</main>
+<main id="roomScreen" class="hidden">
+  <header class="top">
+    <span class="mark">monkeywatch</span>
+    <div class="search">
+      <input id="searchInput" type="search" placeholder="Search movies and series" aria-label="Search movies and series">
+      <button id="searchBtn" type="button" class="btn">Search</button>
+      <div id="searchResults" class="results hidden"></div>
+    </div>
+    <span class="grow"></span>
+    <span id="roomCodeDisplay" class="code"></span>
+    <button id="copyCodeBtn" type="button" class="btn ghost">Copy code</button>
+    <button id="leaveRoomBtn" type="button" class="btn ghost">Leave</button>
+  </header>
 
-<main id="roomPage" class="hidden">
-  <div class="room-top">
-    <div><h2 id="roomMovieTitle">Watch together</h2><small id="roomStatus" style="color:#999">Connecting to room...</small></div>
-    <button class="btn secondary" id="leaveRoom">Leave room</button>
-  </div>
-  <div class="room-layout">
-    <section>
-      <div class="player-wrap">
-        <video id="videoPlayer" controls playsinline></video>
-        <div class="player-placeholder" id="playerPlaceholder">
-          <div>
-            <h3>Set your video source</h3>
-            <p>Use a direct video URL that you have permission to play.</p>
-            <input class="field" id="videoSource" placeholder="https://example.com/video.mp4">
-            <button class="btn" id="setVideoSource">Load video</button>
-          </div>
+  <section class="room">
+    <div>
+      <div class="stage">
+        <video id="videoPlayer" class="hidden" controls playsinline></video>
+        <iframe id="embeddedPlayer" class="hidden" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="Player"></iframe>
+        <div id="noStream" class="empty">Search for a movie or series to start watching.</div>
+        <!-- FILL: room.js element ids were not provided; match #countdown to whatever room.js queries -->
+        <div id="countdown" class="countdown hidden"></div>
+      </div>
+      <div class="bar">
+        <span id="syncStatus" class="status grow" role="status"></span>
+        <button id="syncBtn" type="button" class="btn ghost">Sync to host</button>
+        <button id="startTogetherBtn" type="button" class="btn">Start together</button>
+      </div>
+    </div>
+
+    <aside class="side">
+      <div id="episodeSidebar" class="panel hidden">
+        <h3>Episodes</h3>
+        <select id="seasonSelect" aria-label="Season"></select>
+        <div id="episodeList" class="episodes"></div>
+      </div>
+      <div class="panel">
+        <h3>In the room</h3>
+        <!-- FILL: memberList and chatMessages ids are unconfirmed, match them to room.js -->
+        <ul id="memberList"></ul>
+      </div>
+      <div class="panel">
+        <h3>Chat</h3>
+        <div id="chatMessages" class="log"></div>
+        <div class="compose">
+          <input id="chatInput" type="text" placeholder="Message" autocomplete="off" aria-label="Message">
+          <button id="chatSendBtn" type="button" class="btn">Send</button>
         </div>
       </div>
-      <p class="status" id="syncStatus">Playback synchronization is ready.</p>
-    </section>
-    <aside class="room-side">
-      <h3>Room</h3>
-      <div class="room-code"><span>Code: <strong id="roomCode"></strong></span><button id="copyRoomCode">Copy</button></div>
-      <div class="members" id="members">Members: 1</div>
-      <div class="chat" id="chatMessages"></div>
-      <form class="chat-form" id="chatForm">
-        <input class="field" id="chatInput" placeholder="Write a message..." maxlength="500">
-        <button>Send</button>
-      </form>
     </aside>
-  </div>
+  </section>
 </main>
 
-<div class="search-panel hidden" id="searchPanel">
-  <input id="searchInput" placeholder="Search movies, series and anime...">
-  <div class="search-results" id="searchResults"></div>
-</div>
+<div id="profileSettingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="profileTitle">Profile settings</h2>
+      <button id="profileCloseBtn" type="button" class="btn link">Close</button>
+    </div>
 
-<div class="overlay hidden" id="detailOverlay">
-  <div class="modal detail">
-    <div class="detail-backdrop" id="detailBackdrop"></div>
-    <div class="detail-body">
-      <button class="btn secondary" id="closeDetails">Close</button>
-      <h2 id="detailTitle"></h2>
-      <div class="meta" id="detailMeta"></div>
-      <p id="detailOverview"></p>
-      <div class="actions">
-        <button class="btn" id="detailWatch">Watch</button>
-        <button class="btn secondary" id="detailCreateRoom">Create a room</button>
+    <div class="avatar-row">
+      <img id="profileAvatarPreview" alt="">
+      <div class="stack">
+        <button id="profileAvatarFileBtn" type="button" class="btn ghost">Choose picture</button>
+        <span id="profileAvatarFileName" class="status">No file selected</span>
+        <input id="profileAvatarFileInput" type="file" accept="image/*" class="hidden">
       </div>
-      <p class="status" id="detailStatus"></p>
     </div>
+
+    <input id="profileNameInput" type="text" placeholder="Display name" maxlength="30" aria-label="Display name">
+    <input id="profileUsernameInput" type="text" placeholder="Username" maxlength="20" aria-label="Username">
+
+    <div class="rule"></div>
+
+    <p id="accountEmailLabel" class="muted"></p>
+    <input id="newAccountEmailInput" type="email" placeholder="New email address" aria-label="New email address">
+    <input id="accountReauthPasswordInput" type="password" placeholder="Current password" autocomplete="current-password" aria-label="Current password">
+    <button id="changeAccountEmailBtn" type="button" class="btn ghost">Send email change link</button>
+    <button id="resetAccountPasswordBtn" type="button" class="btn ghost">Reset password</button>
+
+    <p id="googleLinkStatus" class="muted"></p>
+    <button id="linkGoogleBtn" type="button" class="btn ghost">Link Google</button>
+
+    <p id="profileSettingsStatus" class="status" role="status"></p>
+    <button id="saveProfileBtn" type="button" class="btn">Save changes</button>
   </div>
 </div>
 
-<div class="overlay hidden" id="authOverlay">
-  <div class="modal">
-    <h2 id="authHeading">Sign in</h2>
-    <p>Sign in to create rooms and watch with friends.</p>
-    <div id="signupFields" class="hidden">
-      <input class="field" id="authUsername" placeholder="Username (3–20 characters)">
-    </div>
-    <input class="field" id="authEmail" type="email" placeholder="Email">
-    <input class="field" id="authPassword" type="password" placeholder="Password">
-    <button class="btn" style="width:100%" id="authSubmit">Sign in</button>
-    <button class="btn secondary" style="width:100%" id="googleSignIn">Continue with Google</button>
-    <button class="btn secondary" style="width:100%" id="switchAuth">Create account</button>
-    <button class="btn secondary" style="width:100%" id="closeAuth">Cancel</button>
-    <p class="status" id="authStatus"></p>
-  </div>
-</div>
-
-<div class="overlay hidden" id="joinOverlay">
-  <div class="modal">
-    <h2>Join a room</h2>
-    <p>Enter the room code your friend shared with you.</p>
-    <input class="field" id="joinCode" placeholder="Room code">
-    <button class="btn" style="width:100%" id="joinRoom">Join room</button>
-    <button class="btn secondary" style="width:100%" id="closeJoin">Cancel</button>
-    <p class="status" id="joinStatus"></p>
-  </div>
-</div>
-
-<script type="module">
-import {
-  auth, db, googleProvider, signInWithPopup, signOut,
-  onAuthStateChanged, createUserWithEmailAndPassword,
-  signInWithEmailAndPassword, updateProfile,
-  ref, get, set, update, remove, push, onValue, runTransaction
-} from "./firebase-config.js";
-
-const TMDB_KEY = "72a4d3f43b6f0c1453951bb8e831d70e";
-const IMG = "https://image.tmdb.org/t/p/";
-const $ = id => document.getElementById(id);
-
-let user = null;
-let profile = null;
-let selected = null;
-let heroItem = null;
-let page = "home";
-let pageNumber = 1;
-let roomCode = null;
-let roomUnsubs = [];
-let applyingRemote = false;
-let authMode = "signin";
-
-function showPage(id) {
-  ["homePage","browsePage","roomPage"].forEach(x => $(x).classList.add("hidden"));
-  $(id).classList.remove("hidden");
-}
-function status(id, message) { $(id).textContent = message || ""; }
-function titleOf(item) { return item.title || item.name || "Untitled"; }
-function mediaType(item) { return item.media_type || (item.first_air_date ? "tv" : "movie"); }
-function dateOf(item) { return item.release_date || item.first_air_date || ""; }
-function poster(item) { return item.poster_path ? IMG+"w500"+item.poster_path : ""; }
-function backdrop(item) { return item.backdrop_path ? IMG+"original"+item.backdrop_path : poster(item); }
-function year(item) { return dateOf(item).slice(0,4); }
-function safeText(value) { return String(value || "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-
-async function api(path) {
-  const url = new URL("https://api.themoviedb.org/3/"+path);
-  url.searchParams.set("api_key",TMDB_KEY);
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("Movie database returned "+response.status);
-  return response.json();
-}
-
-function movieCard(item) {
-  const card = document.createElement("article");
-  card.className = "movie-card";
-  const image = document.createElement("img");
-  image.loading = "lazy";
-  image.src = poster(item) || "";
-  image.alt = titleOf(item);
-  const name = document.createElement("h3");
-  name.textContent = titleOf(item);
-  const info = document.createElement("small");
-  info.textContent = `${year(item) || "Release date unknown"} · ★ ${Number(item.vote_average || 0).toFixed(1)}`;
-  card.append(image,name,info);
-  card.addEventListener("click",()=>openDetails(item));
-  return card;
-}
-function renderGrid(id,items) {
-  const grid = $(id);
-  grid.replaceChildren();
-  items.forEach(item=>grid.appendChild(movieCard(item)));
-  if (!items.length) grid.innerHTML = '<p class="empty">No titles found.</p>';
-}
-
-async function loadHome() {
-  try {
-    const [popular,trending,upcoming] = await Promise.all([
-      api("movie/popular"),
-      api("trending/all/week"),
-      api("movie/upcoming")
-    ]);
-    renderGrid("popularGrid",popular.results.slice(0,6));
-    renderGrid("trendingGrid",trending.results.filter(x=>mediaType(x)!=="person").slice(0,6));
-    renderGrid("upcomingGrid",upcoming.results.slice(0,6));
-    heroItem = trending.results.find(x=>x.backdrop_path) || popular.results[0];
-    setHero(heroItem);
-  } catch(error) {
-    console.error(error);
-    $("heroTitle").textContent = "Could not load movies";
-    $("heroOverview").textContent = "Check your TMDB API key and internet connection.";
-  }
-}
-function setHero(item) {
-  if (!item) return;
-  heroItem = item;
-  $("hero").style.backgroundImage = `url("${backdrop(item)}")`;
-  $("heroTitle").textContent = titleOf(item);
-  $("heroOverview").textContent = item.overview || "Discover this title.";
-  $("heroMeta").innerHTML = `<span>★ ${Number(item.vote_average||0).toFixed(1)}</span><span>${year(item)}</span><span>${mediaType(item)==="tv"?"Series":"Movie"}</span>`;
-}
-
-async function browse(type) {
-  page = type;
-  pageNumber = 1;
-  showPage("browsePage");
-  $("browseTitle").textContent = type==="tv"?"Series":type==="anime"?"Anime":type==="upcoming"?"Schedule":"Movies";
-  $("browseGrid").innerHTML = '<p class="empty">Loading titles...</p>';
-  try {
-    let path;
-    if(type==="tv") path="tv/popular";
-    else if(type==="upcoming") path="movie/upcoming";
-    else if(type==="anime") path="discover/tv?with_genres=16&with_original_language=ja";
-    else path="movie/popular";
-    const data = await api(path);
-    renderGrid("browseGrid",(data.results||[]).map(x=>({...x,media_type:type==="tv"||type==="anime"?"tv":"movie"})));
-  } catch(e) { $("browseGrid").textContent="Could not load titles."; }
-}
-$("loadMore").addEventListener("click",async()=>{
-  pageNumber++;
-  try {
-    const path=page==="tv"?"tv/popular":page==="anime"?"discover/tv?with_genres=16&with_original_language=ja":page==="upcoming"?"movie/upcoming":"movie/popular";
-    const data=await api(path+"&page="+pageNumber);
-    data.results.forEach(x=>$("browseGrid").appendChild(movieCard({...x,media_type:page==="tv"||page==="anime"?"tv":"movie"})));
-  } catch(e) { console.error(e); }
-});
-
-function openDetails(item) {
-  selected=item;
-  $("detailBackdrop").style.backgroundImage=`url("${backdrop(item)}")`;
-  $("detailTitle").textContent=titleOf(item);
-  $("detailOverview").textContent=item.overview||"No description available.";
-  $("detailMeta").innerHTML=`<span>★ ${Number(item.vote_average||0).toFixed(1)}</span><span>${year(item)}</span><span>${mediaType(item)==="tv"?"Series":"Movie"}</span>`;
-  status("detailStatus","");
-  $("detailOverlay").classList.remove("hidden");
-}
-$("closeDetails").onclick=()=>$("detailOverlay").classList.add("hidden");
-$("heroDetails").onclick=()=>heroItem&&openDetails(heroItem);
-$("heroRoom").onclick=()=>heroItem&&createRoomFor(heroItem);
-$("detailWatch").onclick=()=>selected&&startRoomlessWatch(selected);
-$("detailCreateRoom").onclick=()=>selected&&createRoomFor(selected);
-
-async function searchTitles() {
-  const q=$("searchInput").value.trim();
-  if(!q) return;
-  $("searchResults").textContent="Searching...";
-  try {
-    const data=await api("search/multi?query="+encodeURIComponent(q));
-    $("searchResults").replaceChildren();
-    const results=(data.results||[]).filter(x=>["movie","tv"].includes(x.media_type)).slice(0,12);
-    if(!results.length) $("searchResults").textContent="No results found.";
-    results.forEach(item=>{
-      const row=document.createElement("div");
-      row.className="search-result";
-      const img=document.createElement("img");
-      img.src=poster(item)||"";
-      const text=document.createElement("div");
-      const name=document.createElement("strong");
-      name.textContent=titleOf(item);
-      const small=document.createElement("small");
-      small.textContent=`${mediaType(item)==="tv"?"Series":"Movie"} · ${year(item)}`;
-      text.append(name,small);row.append(img,text);
-      row.onclick=()=>{$("searchPanel").classList.add("hidden");openDetails(item);};
-      $("searchResults").appendChild(row);
-    });
-  } catch(e) { $("searchResults").textContent="Search failed."; }
-}
-$("searchToggle").onclick=()=>{
-  $("searchPanel").classList.toggle("hidden");
-  if(!$("searchPanel").classList.contains("hidden")) $("searchInput").focus();
-};
-$("searchInput").addEventListener("keydown",e=>{if(e.key==="Enter")searchTitles();});
-
-function openAuth(mode="signin") {
-  authMode=mode; renderAuthMode(); $("authOverlay").classList.remove("hidden");
-}
-function renderAuthMode() {
-  $("authHeading").textContent=authMode==="signin"?"Sign in":"Create account";
-  $("authSubmit").textContent=authMode==="signin"?"Sign in":"Create account";
-  $("switchAuth").textContent=authMode==="signin"?"Create account":"Back to sign in";
-  $("signupFields").classList.toggle("hidden",authMode==="signin");
-  status("authStatus","");
-}
-$("accountToggle").onclick=()=>user?accountMenu():openAuth();
-function accountMenu() {
-  if(confirm(`Signed in as ${profile?.name||user.email}\n\nSign out?`)) signOut(auth);
-}
-$("closeAuth").onclick=()=>$("authOverlay").classList.add("hidden");
-$("switchAuth").onclick=()=>{authMode=authMode==="signin"?"signup":"signin";renderAuthMode();};
-$("authSubmit").onclick=async()=>{
-  const email=$("authEmail").value.trim(),password=$("authPassword").value;
-  try {
-    if(authMode==="signin") await signInWithEmailAndPassword(auth,email,password);
-    else {
-      const username=$("authUsername").value.trim().toLowerCase();
-      if(!/^[a-z0-9_]{3,20}$/.test(username)) throw new Error("Username must be 3–20 lowercase letters, numbers or underscores.");
-      if(password.length<6) throw new Error("Password must be at least 6 characters.");
-      const transaction=await runTransaction(ref(db,"usernames/"+username),v=>v===null? "pending":v);
-      if(!transaction.committed||transaction.snapshot.val()!=="pending") throw new Error("That username is already taken.");
-      const credential=await createUserWithEmailAndPassword(auth,email,password);
-      await set(ref(db,"usernames/"+username),credential.user.uid);
-      profile={name:username,username,avatar:""};
-      await set(ref(db,"users/"+credential.user.uid),profile);
-      await updateProfile(credential.user,{displayName:username});
-    }
-    $("authOverlay").classList.add("hidden");
-  } catch(e) { status("authStatus",e.message||"Authentication failed."); }
-};
-$("googleSignIn").onclick=async()=>{
-  try { await signInWithPopup(auth,googleProvider);$("authOverlay").classList.add("hidden"); }
-  catch(e){status("authStatus",e.message||"Google sign-in failed.");}
-};
-onAuthStateChanged(auth,async current=>{
-  user=current;
-  if(current) {
-    const snap=await get(ref(db,"users/"+current.uid));
-    profile=snap.exists()?snap.val():{name:current.displayName||current.email.split("@")[0],username:"",avatar:current.photoURL||""};
-  } else profile=null;
-  $("accountToggle").textContent=current?(profile?.name||"Account"):"Account";
-});
-
-async function requireUser() {
-  if(user) return true;
-  openAuth();
-  return false;
-}
-function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
-
-async function createRoomFor(item) {
-  if(!await requireUser()) return;
-  const code=makeCode();
-  const member={uid:user.uid,name:profile?.name||user.displayName||"User",username:profile?.username||"",avatar:profile?.avatar||"",joinedAt:Date.now()};
-  try {
-    await set(ref(db,"rooms/"+code),{
-      host:user.uid,createdAt:Date.now(),
-      movie:{id:item.id,type:mediaType(item),title:titleOf(item),poster:poster(item),backdrop:backdrop(item),year:year(item)},
-      members:{[user.uid]:member},messages:{},playback:{url:"",currentTime:0,paused:true,updatedAt:Date.now()}
-    });
-    $("detailOverlay").classList.add("hidden");
-    await enterRoom(code);
-  } catch(e) { status("detailStatus","Could not create room: "+e.message); }
-}
-
-async function joinRoomByCode(code) {
-  if(!await requireUser()) return;
-  code=code.trim().toUpperCase();
-  if(!code) return;
-  const roomSnap=await get(ref(db,"rooms/"+code));
-  if(!roomSnap.exists()) throw new Error("Room not found.");
-  const member={uid:user.uid,name:profile?.name||user.displayName||"User",username:profile?.username||"",avatar:profile?.avatar||"",joinedAt:Date.now()};
-  await set(ref(db,`rooms/${code}/members/${user.uid}`),member);
-  $("joinOverlay").classList.add("hidden");
-  await enterRoom(code);
-}
-$("joinToggle").onclick=()=>$("joinOverlay").classList.remove("hidden");
-$("closeJoin").onclick=()=>$("joinOverlay").classList.add("hidden");
-$("joinRoom").onclick=async()=>{
-  try { await joinRoomByCode($("joinCode").value);status("joinStatus",""); }
-  catch(e){status("joinStatus",e.message);}
-};
-
-async function startRoomlessWatch(item) {
-  if(!await requireUser()) return;
-  await createRoomFor(item);
-}
-async function enterRoom(code) {
-  stopRoomListeners();
-  roomCode=code;
-  showPage("roomPage");
-  $("roomCode").textContent=code;
-  $("chatMessages").replaceChildren();
-  const roomRef=ref(db,"rooms/"+code);
-  roomUnsubs.push(onValue(roomRef,snap=>{
-    if(!snap.exists()) { $("roomStatus").textContent="Room no longer exists.";return; }
-    const data=snap.val();
-    $("roomMovieTitle").textContent=data.movie?.title||"Watch together";
-    const members=Object.values(data.members||{});
-    $("members").textContent="Members: "+members.map(m=>m.name).join(", ");
-    renderChat(data.messages||{});
-    applyPlayback(data.playback||{});
-  }));
-}
-function stopRoomListeners(){roomUnsubs.forEach(fn=>fn());roomUnsubs=[];}
-function renderChat(messages) {
-  const box=$("chatMessages");box.replaceChildren();
-  Object.values(messages).sort((a,b)=>(a.timestamp||0)-(b.timestamp||0)).slice(-100).forEach(m=>{
-    const row=document.createElement("div");row.className="chat-message";
-    const name=document.createElement("strong");name.textContent=m.name||"User";
-    const text=document.createElement("span");text.textContent=m.text||"";
-    row.append(name,text);box.appendChild(row);
-  });
-  box.scrollTop=box.scrollHeight;
-}
-$("chatForm").onsubmit=async e=>{
-  e.preventDefault();
-  const input=$("chatInput"),message=input.value.trim();
-  if(!message||!roomCode)return;
-  input.value="";
-  await push(ref(db,`rooms/${roomCode}/messages`),{
-    uid:user.uid,name:profile?.name||"User",text:message.slice(0,500),timestamp:Date.now()
-  });
-};
-$("copyRoomCode").onclick=async()=>{
-  try { await navigator.clipboard.writeText(roomCode);$("copyRoomCode").textContent="Copied"; }
-  catch(e){$("copyRoomCode").textContent="Copy failed";}
-};
-
-function applyPlayback(state) {
-  const video=$("videoPlayer");
-  if(!state.url) return;
-  if(video.dataset.roomUrl!==state.url) {
-    video.dataset.roomUrl=state.url;video.src=state.url;
-    $("playerPlaceholder").classList.add("hidden");
-    $("roomStatus").textContent="Video source loaded";
-  }
-  if(state.updatedBy===user?.uid) return;
-  applyingRemote=true;
-  const target=Number(state.currentTime||0);
-  if(Math.abs(video.currentTime-target)>2 && video.readyState>0) video.currentTime=target;
-  if(state.paused) video.pause();
-  else video.play().catch(()=>{});
-  setTimeout(()=>applyingRemote=false,700);
-}
-async function publishPlayback() {
-  if(!roomCode||applyingRemote)return;
-  const video=$("videoPlayer");
-  await update(ref(db,`rooms/${roomCode}/playback`),{
-    url:video.currentSrc||video.src,currentTime:video.currentTime||0,
-    paused:video.paused,updatedAt:Date.now(),updatedBy:user.uid
-  });
-}
-["play","pause","seeked"].forEach(event=>$("videoPlayer").addEventListener(event,publishPlayback));
-$("videoPlayer").addEventListener("timeupdate",()=>{
-  if(!roomCode||applyingRemote)return;
-  if(Math.floor($("videoPlayer").currentTime)%10===0) publishPlayback();
-});
-$("setVideoSource").onclick=async()=>{
-  const url=$("videoSource").value.trim();
-  if(!/^https?:\/\//i.test(url)){status("syncStatus","Enter a valid http or https video URL.");return;}
-  const video=$("videoPlayer");
-  video.src=url;video.dataset.roomUrl=url;
-  $("playerPlaceholder").classList.add("hidden");
-  try {
-    await update(ref(db,`rooms/${roomCode}/playback`),{
-      url,currentTime:0,paused:true,updatedAt:Date.now(),updatedBy:user.uid
-    });
-    status("syncStatus","Video loaded. Press play when everyone is ready.");
-  } catch(e){status("syncStatus","Could not save video source: "+e.message);}
-};
-$("leaveRoom").onclick=async()=>{
-  if(!roomCode)return;
-  stopRoomListeners();
-  try {
-    await remove(ref(db,`rooms/${roomCode}/members/${user.uid}`));
-    const members=await get(ref(db,`rooms/${roomCode}/members`));
-    if(!members.exists()) await remove(ref(db,"rooms/"+roomCode));
-  } catch(e){console.error(e);}
-  roomCode=null;showPage("homePage");
-};
-
-function goHome(){showPage("homePage");page="home";}
-window.goHome=goHome;
-document.querySelectorAll("nav button").forEach(button=>{
-  button.onclick=()=>{
-    document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
-    button.classList.add("active");
-    const type=button.dataset.page;
-    if(type==="home")goHome();else browse(type);
-  };
-});
-$("sortSelect").onchange=async()=>{
-  try {
-    const data=await api("movie/"+$("sortSelect").value);
-    renderGrid("popularGrid",data.results.slice(0,6));
-  } catch(e){console.error(e);}
-};
-
-loadHome();
+<script>
+(function () {
+  var modal = document.getElementById('profileSettingsModal');
+  document.getElementById('profileCloseBtn').addEventListener('click', function () { modal.classList.add('hidden'); });
+  modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.add('hidden'); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') modal.classList.add('hidden'); });
+}());
 </script>
+<script type="module" src="./app.js"></script>
 </body>
 </html>

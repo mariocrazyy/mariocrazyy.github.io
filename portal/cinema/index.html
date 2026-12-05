@@ -124,6 +124,10 @@
 
     .google-button {
         width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
         padding: 13px;
         border: 1px solid var(--border);
         border-radius: 8px;
@@ -133,6 +137,7 @@
     }
 
     .google-button:hover { background: var(--surface-hover); }
+    .google-button svg { width: 18px; height: 18px; flex: 0 0 18px; }
 
     .button {
         padding: 10px 15px;
@@ -201,6 +206,16 @@
         letter-spacing: -.8px;
         white-space: nowrap;
     }
+
+    .lobby-nav {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-right: auto;
+        margin-left: 12px;
+    }
+    .lobby-nav a { color: var(--muted); text-decoration: none; font-weight: 700; }
+    .lobby-nav a:hover, .lobby-nav a:focus-visible { color: var(--text); }
 
     .profile-area {
         display: flex;
@@ -596,6 +611,20 @@
         font-size: 12px;
     }
 
+    .account-settings-section {
+        margin-top: 26px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        text-align: left;
+    }
+    .account-settings-section h3 { margin-bottom: 14px; font-size: 15px; }
+    .account-settings-section .setting-group { margin-top: 14px; }
+    .account-settings-section .button { margin-top: 9px; }
+    .account-password-input { margin-top: 9px; }
+    .account-action-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .account-action-row .button { flex-shrink: 0; margin-top: 0; }
+    .account-action-row .setting-description { margin-top: 4px; }
+
     .avatar-preview {
         width: 82px;
         height: 82px;
@@ -694,7 +723,8 @@
         .auth-site-nav { min-height: 58px; justify-content: center; padding: 0 18px; }
         .auth-card { padding: 25px 20px; }
         .auth-screen { padding-top: 76px; }
-        .topbar { padding: 10px 14px; }
+        .topbar { padding: 10px 14px; flex-wrap: wrap; }
+        .lobby-nav { gap: 12px; margin-left: 0; }
         .lobby-content { padding: 35px 15px; }
         .lobby-grid { grid-template-columns: 1fr; }
         .profile-name { display: none; }
@@ -772,7 +802,15 @@
             </div>
 
             <div class="auth-divider"><span>OR</span></div>
-            <button id="googleBtn" class="google-button" type="button">Continue with Google</button>
+            <button id="googleBtn" class="google-button" type="button">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.88c-.58 2.96-2.25 5.47-4.73 7.16l7.62 5.91c4.45-4.1 7.21-10.14 7.21-17.54Z"/>
+                    <path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.98-6.19Z"/>
+                    <path fill="#34A853" d="M24 48c6.47 0 11.91-2.13 15.88-5.91l-7.62-5.91c-2.11 1.42-4.81 2.26-8.26 2.26-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/>
+                </svg>
+                <span>Continue with Google</span>
+            </button>
             <p id="authStatus" class="auth-status" role="status" aria-live="polite"></p>
         </div>
     </section>
@@ -780,6 +818,10 @@
     <section id="lobbyScreen" class="lobby-screen hidden">
         <header class="topbar">
             <div class="topbar-brand">Monkey<span>Watch</span></div>
+            <nav class="lobby-nav" aria-label="Main website navigation">
+                <a href="https://mariosnet.mooo.com/">Home</a>
+                <a href="https://mariosnet.mooo.com/portal">Portal</a>
+            </nav>
 
             <div class="profile-area">
                 <img id="userAvatar" class="profile-avatar" src="" alt="Profile">
@@ -792,12 +834,7 @@
                     </svg>
                 </button>
 
-                <button id="tabSettingsBtn" class="icon-button" title="Website settings" aria-label="Website settings" type="button">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="3"/>
-                        <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z" transform="translate(-1 -1) scale(1.08)"/>
-                    </svg>
-                </button>
+                <button id="tabSettingsBtn" class="icon-button" title="Website settings" aria-label="Website settings" type="button">🌣</button>
 
                 <button id="signOutBtn" class="button" type="button">Sign out</button>
             </div>
@@ -927,6 +964,34 @@
             <div class="modal-buttons">
                 <button id="closeProfileSettingsBottom" class="button" type="button">Cancel</button>
                 <button id="saveProfileBtn" class="button primary" type="button">Save changes</button>
+            </div>
+
+            <div class="account-settings-section">
+                <h3>Account settings</h3>
+                <p id="accountEmailLabel" class="setting-description">Signed in with your account email.</p>
+
+                <div class="setting-group">
+                    <label for="newAccountEmailInput">Change email</label>
+                    <input id="newAccountEmailInput" class="input" type="email" placeholder="New email address" autocomplete="email">
+                    <input id="accountReauthPasswordInput" class="input account-password-input" type="password" placeholder="Current password (email accounts)" autocomplete="current-password">
+                    <button id="changeAccountEmailBtn" class="button" type="button">Send email change link</button>
+                </div>
+
+                <div class="setting-group account-action-row">
+                    <div>
+                        <strong>Google account</strong>
+                        <p id="googleLinkStatus" class="setting-description">Check connection status.</p>
+                    </div>
+                    <button id="linkGoogleBtn" class="button" type="button">Link Google</button>
+                </div>
+
+                <div class="setting-group account-action-row">
+                    <div>
+                        <strong>Password</strong>
+                        <p class="setting-description">Send a password reset link to your current email.</p>
+                    </div>
+                    <button id="resetAccountPasswordBtn" class="button" type="button">Reset password</button>
+                </div>
             </div>
 
             <div id="profileSettingsStatus" class="status-message" role="status"></div>

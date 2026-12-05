@@ -11,7 +11,12 @@ import {
     signInWithEmailAndPassword,
     sendPasswordResetEmail,
     fetchSignInMethodsForEmail,
-    deleteUser
+    deleteUser,
+    linkWithPopup,
+    verifyBeforeUpdateEmail,
+    EmailAuthProvider,
+    reauthenticateWithCredential,
+    reauthenticateWithPopup
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
 import {
@@ -53,6 +58,11 @@ export {
     sendPasswordResetEmail,
     fetchSignInMethodsForEmail,
     deleteUser,
+    linkWithPopup,
+    verifyBeforeUpdateEmail,
+    EmailAuthProvider,
+    reauthenticateWithCredential,
+    reauthenticateWithPopup,
     ref,
     set,
     get,

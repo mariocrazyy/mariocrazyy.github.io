@@ -13,12 +13,14 @@ import {
 let currentRoom = null;
 let currentUser = null;
 let currentProfile = null;
+let currentStreamControllerUid = null;
 
 let unsubscribers = [];
 let playerSyncHandlers = [];
 let suppressSyncUntil = 0;
 let countdownInterval = null;
 let countdownTimeout = null;
+let lastPublishedAt = 0;
 
 const get = id => document.getElementById(id);
 
@@ -64,6 +66,7 @@ function stopPlayerSync() {
     }
 
     playerSyncHandlers = [];
+    lastPublishedAt = 0;
 }
 
 async function addSystemMessage(text) {
@@ -80,11 +83,13 @@ export async function createRoom(code, user) {
     currentUser = user;
     currentProfile = await getUserProfile(user);
     currentRoom = code;
+    currentStreamControllerUid = null;
 
     const memberRef = ref(db, `rooms/${code}/members/${user.uid}`);
 
     await onDisconnect(memberRef).remove();
 
+    // Every new room starts clean.
     const roomData = {
         host: user.uid,
         createdAt: Date.now(),
@@ -182,6 +187,7 @@ export async function leaveRoom() {
     currentRoom = null;
     currentUser = null;
     currentProfile = null;
+    currentStreamControllerUid = null;
 }
 
 export async function updateMemberProfile(profile) {
@@ -330,6 +336,85 @@ function applyEmbedStream(stream) {
     if (status) status.textContent = 'Player loaded';
 }
 
+function getTargetPlaybackTime(stream) {
+    let targetTime = Number(stream.currentTime) || 0;
+
+    if (stream.paused === false && stream.updatedAt) {
+        const elapsed = Math.max(
+            0,
+            (Date.now() - Number(stream.updatedAt)) / 1000
+        );
+
+        targetTime += elapsed;
+    }
+
+    return Math.max(0, targetTime);
+}
+
+function applyVideoPlaybackState(player, stream) {
+    if (!player || !stream) return;
+
+    const targetTime = getTargetPlaybackTime(stream);
+
+    suppressSyncUntil = Date.now() + 1500;
+
+    if (player.readyState >= 1) {
+        const duration = Number.isFinite(player.duration)
+            ? player.duration
+            : Infinity;
+
+        const safeTime = Math.min(targetTime, duration);
+
+        if (Math.abs(player.currentTime - safeTime) > 2.5) {
+            try {
+                player.currentTime = safeTime;
+            } catch (error) {
+                console.warn('Could not set playback position:', error);
+            }
+        }
+    } else {
+        player.addEventListener('loadedmetadata', () => {
+            if (player.getAttribute('src') !== stream.url) return;
+
+            const duration = Number.isFinite(player.duration)
+                ? player.duration
+                : Infinity;
+
+            const safeTime = Math.min(targetTime, duration);
+
+            try {
+                player.currentTime = safeTime;
+            } catch (error) {
+                console.warn('Could not restore playback position:', error);
+            }
+
+            if (stream.paused === false) {
+                player.play().catch(error => {
+                    console.warn('Autoplay was blocked:', error);
+                    const status = get('syncStatus');
+                    if (status) status.textContent = 'Press play to start.';
+                });
+            } else {
+                player.pause();
+            }
+        }, { once: true });
+
+        return;
+    }
+
+    if (stream.paused === false) {
+        if (player.paused) {
+            player.play().catch(error => {
+                console.warn('Autoplay was blocked:', error);
+                const status = get('syncStatus');
+                if (status) status.textContent = 'Press play to start.';
+            });
+        }
+    } else if (!player.paused) {
+        player.pause();
+    }
+}
+
 function applyVideoStream(stream) {
     const player = get('videoPlayer');
     const iframe = get('embeddedPlayer');
@@ -354,34 +439,7 @@ function applyVideoStream(stream) {
 
     if (noStream) noStream.classList.add('hidden');
 
-    suppressSyncUntil = Date.now() + 1500;
-
-    const targetTime = Number(stream.currentTime) || 0;
-
-    if (player.readyState >= 1) {
-        if (Math.abs(player.currentTime - targetTime) > 2) {
-            try {
-                player.currentTime = targetTime;
-            } catch (error) {
-                console.warn('Could not set playback position:', error);
-            }
-        }
-    } else {
-        player.addEventListener('loadedmetadata', () => {
-            if (Math.abs(player.currentTime - targetTime) > 2) {
-                player.currentTime = targetTime;
-            }
-        }, { once: true });
-    }
-
-    if (stream.paused === false) {
-        player.play().catch(error => {
-            console.warn('Autoplay was blocked:', error);
-            if (status) status.textContent = 'Press play to start.';
-        });
-    } else {
-        player.pause();
-    }
+    applyVideoPlaybackState(player, stream);
 
     if (status) status.textContent = 'Streaming';
 }
@@ -477,6 +535,9 @@ export function listenRoom(code, user) {
 
     currentRoom = code;
     currentUser = user;
+    currentStreamControllerUid = null;
+
+    let receivedInitialStream = false;
 
     const membersRef = ref(db, `rooms/${code}/members`);
 
@@ -514,9 +575,18 @@ export function listenRoom(code, user) {
             snapshot => {
                 const stream = snapshot.val();
 
-                console.log('[MonkeyWatch] Firebase stream update:', stream);
+                if (!receivedInitialStream) {
+                    receivedInitialStream = true;
+                }
 
                 if (!stream || !stream.url) return;
+
+                currentStreamControllerUid = stream.updatedBy || null;
+
+                console.log('[MonkeyWatch] Firebase stream update:', stream);
+
+                // Do not reapply our own updates to our own player.
+                if (stream.updatedBy === currentUser?.uid) return;
 
                 applyStream(stream);
             },
@@ -557,8 +627,18 @@ export function enablePlayerSync() {
 
     if (!video || !currentRoom || !currentUser) return;
 
-    const publishState = async () => {
-        if (Date.now() < suppressSyncUntil || !currentRoom) return;
+    const publishState = async (force = false) => {
+        if (!currentRoom || !currentUser) return;
+        if (Date.now() < suppressSyncUntil) return;
+
+        // Only the person who selected the current stream publishes its state.
+        if (currentStreamControllerUid !== currentUser.uid) return;
+
+        const now = Date.now();
+
+        if (!force && now - lastPublishedAt < 2000) return;
+
+        lastPublishedAt = now;
 
         try {
             await update(ref(db, `rooms/${currentRoom}/stream`), {
@@ -566,7 +646,7 @@ export function enablePlayerSync() {
                     ? video.currentTime
                     : 0,
                 paused: video.paused,
-                updatedAt: Date.now(),
+                updatedAt: now,
                 updatedBy: currentUser.uid
             });
         } catch (error) {
@@ -574,17 +654,29 @@ export function enablePlayerSync() {
         }
     };
 
-    ['play', 'pause', 'seeked'].forEach(event => {
-        video.addEventListener(event, publishState);
+    const handleTimeUpdate = () => publishState(false);
+    const handlePlaybackChange = () => publishState(true);
+
+    const events = [
+        ['timeupdate', handleTimeUpdate],
+        ['play', handlePlaybackChange],
+        ['pause', handlePlaybackChange],
+        ['seeked', handlePlaybackChange],
+        ['ended', handlePlaybackChange]
+    ];
+
+    events.forEach(([event, handler]) => {
+        video.addEventListener(event, handler);
+
         playerSyncHandlers.push({
             event,
-            handler: publishState
+            handler
         });
     });
 }
 
 export async function syncPlay(url, time = 0, type = 'embed') {
-    if (!currentRoom) {
+    if (!currentRoom || !currentUser) {
         throw new Error('You are not currently in a room.');
     }
 
@@ -592,14 +684,21 @@ export async function syncPlay(url, time = 0, type = 'embed') {
         throw new Error('A valid player URL is required.');
     }
 
+    currentStreamControllerUid = currentUser.uid;
+
+    const player = get('videoPlayer');
+    const isLocalVideo = type === 'video' &&
+        player &&
+        player.getAttribute('src') === url;
+
     const streamData = {
         url: url.trim(),
         type,
         currentTime: Number(time) || 0,
-        paused: false,
+        paused: isLocalVideo ? player.paused : false,
         startedAt: Date.now(),
         updatedAt: Date.now(),
-        updatedBy: currentUser?.uid || ''
+        updatedBy: currentUser.uid
     };
 
     try {
@@ -647,6 +746,7 @@ export async function syncToHost() {
 
     const state = snapshot.val();
 
+    currentStreamControllerUid = state.updatedBy || null;
     applyStream(state);
 
     const status = get('syncStatus');

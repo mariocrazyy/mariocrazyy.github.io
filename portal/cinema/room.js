@@ -6,7 +6,8 @@ import {
     onValue,
     update,
     push,
-    remove
+    remove,
+    onDisconnect
 } from './firebase-config.js';
 
 let currentRoom = null;
@@ -80,6 +81,10 @@ export async function createRoom(code, user) {
     currentProfile = await getUserProfile(user);
     currentRoom = code;
 
+    const memberRef = ref(db, `rooms/${code}/members/${user.uid}`);
+
+    await onDisconnect(memberRef).remove();
+
     const roomData = {
         host: user.uid,
         createdAt: Date.now(),
@@ -111,7 +116,12 @@ export async function joinRoom(code, user) {
     currentProfile = await getUserProfile(user);
     currentRoom = code;
 
-    await set(ref(db, `rooms/${code}/members/${user.uid}`), {
+    const memberRef = ref(db, `rooms/${code}/members/${user.uid}`);
+
+    await onDisconnect(memberRef).cancel();
+    await onDisconnect(memberRef).remove();
+
+    await set(memberRef, {
         uid: user.uid,
         ...currentProfile,
         joinedAt: Date.now()
@@ -133,6 +143,8 @@ export async function leaveRoom() {
     stopPlayerSync();
 
     if (room && user) {
+        const memberRef = ref(db, `rooms/${room}/members/${user.uid}`);
+
         try {
             await push(ref(db, `rooms/${room}/messages`), {
                 type: 'system',
@@ -143,10 +155,18 @@ export async function leaveRoom() {
             console.warn('Could not send leave notification:', error);
         }
 
-        await remove(ref(db, `rooms/${room}/members/${user.uid}`));
+        try {
+            await onDisconnect(memberRef).cancel();
+            await remove(memberRef);
+        } catch (error) {
+            console.error('Could not remove room member:', error);
+            throw error;
+        }
 
         try {
-            const membersSnap = await getData(ref(db, `rooms/${room}/members`));
+            const membersSnap = await getData(
+                ref(db, `rooms/${room}/members`)
+            );
 
             if (
                 !membersSnap.exists() ||

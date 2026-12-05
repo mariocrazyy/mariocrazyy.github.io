@@ -48,23 +48,65 @@
     }
 
     .auth-screen {
+        position: relative;
         min-height: 100vh;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 20px;
+        padding: 88px 20px 24px;
     }
+
+    .auth-site-nav {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        min-height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 24px;
+        padding: 0 36px;
+        border-bottom: 1px solid var(--border);
+        background: #211812;
+    }
+
+    .auth-site-nav a {
+        color: var(--muted);
+        text-decoration: none;
+        font-weight: 700;
+        transition: color .15s;
+    }
+
+    .auth-site-nav a:hover,
+    .auth-site-nav a:focus-visible { color: var(--text); }
 
     .auth-card {
         width: 100%;
-        max-width: 400px;
-        padding: 38px;
+        max-width: 420px;
+        padding: 32px;
         background: var(--surface);
         border: 1px solid var(--border);
         border-radius: 14px;
         text-align: center;
         box-shadow: 0 20px 70px #0005;
     }
+
+    .auth-heading { margin-top: 24px; font-size: 20px; }
+    .auth-description { margin: 10px 0 20px; color: var(--muted); line-height: 1.6; }
+    .auth-field { margin-top: 14px; text-align: left; }
+    .auth-field label { display: block; margin-bottom: 7px; color: var(--text); font-weight: 700; }
+    .auth-field .input { padding: 11px 12px; }
+    .auth-field-status { min-height: 16px; margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .auth-submit { width: 100%; margin-top: 18px; padding: 12px; }
+    .auth-inline-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .auth-link { border: 0; padding: 0; background: transparent; color: #c18a5c; font: inherit; font-size: 12px; cursor: pointer; }
+    .auth-link:hover { text-decoration: underline; }
+    .auth-switch { margin-top: 18px; color: var(--muted); font-size: 12px; }
+    .auth-switch .auth-link { margin-left: 4px; font-size: 12px; font-weight: 700; }
+    .auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0 14px; color: #8d7969; font-size: 11px; }
+    .auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: var(--border); }
+    .auth-status { min-height: 18px; margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 
     .brand {
         font-size: 30px;
@@ -649,6 +691,9 @@
     }
 
     @media (max-width: 600px) {
+        .auth-site-nav { min-height: 58px; justify-content: center; padding: 0 18px; }
+        .auth-card { padding: 25px 20px; }
+        .auth-screen { padding-top: 76px; }
         .topbar { padding: 10px 14px; }
         .lobby-content { padding: 35px 15px; }
         .lobby-grid { grid-template-columns: 1fr; }
@@ -677,10 +722,58 @@
     </section>
 
     <section id="authScreen" class="auth-screen hidden">
+        <nav class="auth-site-nav" aria-label="Main website navigation">
+            <a href="https://mariosnet.mooo.com/">Home</a>
+            <a href="https://mariosnet.mooo.com/portal">Portal</a>
+        </nav>
+
         <div class="auth-card">
             <div class="brand">Monkey<span>Watch</span></div>
-            <p class="auth-description">Watch together, create rooms, and chat with your friends.</p>
-            <button id="googleBtn" class="google-button">Sign in with Google</button>
+
+            <div id="signInView">
+                <h2 class="auth-heading">Sign in</h2>
+                <p class="auth-description">Sign in to watch together with your friends.</p>
+
+                <div class="auth-field">
+                    <label for="signInEmail">Email</label>
+                    <input id="signInEmail" class="input" type="email" placeholder="you@example.com" autocomplete="email">
+                </div>
+                <div class="auth-field">
+                    <label for="signInPassword">Password</label>
+                    <input id="signInPassword" class="input" type="password" placeholder="Your password" autocomplete="current-password">
+                </div>
+                <div class="auth-inline-row">
+                    <button id="forgotPasswordBtn" class="auth-link" type="button">Forgot password?</button>
+                </div>
+                <button id="signInBtn" class="button primary auth-submit" type="button">Sign in</button>
+                <p class="auth-switch">Don't have an account?<button id="showSignUpBtn" class="auth-link" type="button">Sign up</button></p>
+            </div>
+
+            <div id="signUpView" class="hidden">
+                <h2 class="auth-heading">Create an account</h2>
+                <p class="auth-description">Choose a username and create your account.</p>
+
+                <div class="auth-field">
+                    <label for="signUpUsernameInput">Username</label>
+                    <input id="signUpUsernameInput" class="input" type="text" placeholder="username" maxlength="20" autocomplete="username">
+                    <p id="signUpUsernameStatus" class="auth-field-status">3–20 characters: lowercase letters, numbers, and underscores.</p>
+                </div>
+                <div class="auth-field">
+                    <label for="signUpEmailInput">Email</label>
+                    <input id="signUpEmailInput" class="input" type="email" placeholder="you@example.com" autocomplete="email">
+                    <p id="signUpEmailStatus" class="auth-field-status"></p>
+                </div>
+                <div class="auth-field">
+                    <label for="signUpPasswordInput">Password</label>
+                    <input id="signUpPasswordInput" class="input" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="new-password">
+                </div>
+                <button id="signUpBtn" class="button primary auth-submit" type="button">Create account</button>
+                <p class="auth-switch">Already have an account?<button id="backToSignInBtn" class="auth-link" type="button">Sign in</button></p>
+            </div>
+
+            <div class="auth-divider"><span>OR</span></div>
+            <button id="googleBtn" class="google-button" type="button">Continue with Google</button>
+            <p id="authStatus" class="auth-status" role="status" aria-live="polite"></p>
         </div>
     </section>
 

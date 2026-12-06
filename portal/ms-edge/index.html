@@ -1,0 +1,173 @@
+<!doctype html>
+<html dir="ltr" lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>edge://surf</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="apple-touch-icon" sizes="128x128" href="icons/icon-128.png">
+    <link rel="apple-touch-icon" sizes="256x256" href="icons/icon-256.png">
+
+    <script src="js/base-error-reporting.js"></script>
+    <script src="js/surf-error-reporting.js"></script>
+    <script src="js/load_time_data.m.js" type="module"></script>
+    <script src="js/strings.m.js" type="module"></script>
+
+    <link href="css/interface.css" rel="stylesheet" media="all"/>
+    <link rel="manifest" href="appmanifest.json">
+
+    <style>
+        #intro-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 999999;
+            background: #000;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            font-family: Arial, sans-serif;
+            transition: opacity 0.7s ease, visibility 0.7s ease;
+        }
+
+        #intro-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .intro-content {
+            padding: 25px;
+        }
+
+        .intro-content h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .intro-content p {
+            color: #aaa;
+            font-size: 14px;
+            margin: 12px 0;
+        }
+
+        .intro-content a {
+            color: #4da6ff;
+            text-decoration: none;
+        }
+
+        .intro-content a:hover {
+            text-decoration: underline;
+        }
+
+        #play-button {
+            margin-top: 25px;
+            padding: 12px 38px;
+            border: none;
+            border-radius: 6px;
+            background: #fff;
+            color: #000;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        #play-button:hover {
+            background: #ddd;
+            transform: scale(1.05);
+        }
+
+        #play-button:active {
+            transform: scale(0.97);
+        }
+
+        #blackout {
+            position: fixed;
+            inset: 0;
+            z-index: 999998;
+            background: #000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        #blackout.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Intro screen -->
+    <div id="intro-screen">
+        <div class="intro-content">
+            <h1>Microsoft Edge Easter Egg Game</h1>
+
+            <p>
+                Source code:
+                <a href="https://github.com/yell0wsuit/ms-edge-letssurf/tree/main"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Microsoft Edge Let's Surf
+                </a>
+                (Not my work)
+            </p>
+
+            <p>Change the game mode using the Settings icon.</p>
+
+            <button id="play-button">Play</button>
+        </div>
+    </div>
+
+    <!-- Blackout transition -->
+    <div id="blackout"></div>
+
+    <!-- Original game -->
+    <div id="hamburger-container"></div>
+    <div id="modal-root"></div>
+
+    <script>
+        const playButton = document.getElementById("play-button");
+        const introScreen = document.getElementById("intro-screen");
+        const blackout = document.getElementById("blackout");
+
+        playButton.addEventListener("click", () => {
+            blackout.classList.add("active");
+
+            setTimeout(() => {
+                introScreen.classList.add("hidden");
+
+                setTimeout(() => {
+                    blackout.classList.remove("active");
+                }, 100);
+            }, 450);
+        });
+    </script>
+
+    <!-- Original game scripts -->
+    <script src="js/lib_react.chunk.js" type="module"></script>
+    <script src="js/lib_common.chunk.js" type="module"></script>
+    <script src="js/surf.bundle.js" type="module"></script>
+    <script src="register-sw.js"></script>
+
+    <!-- Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-SX3SJWCLEY"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+
+        function gtag() {
+            dataLayer.push(arguments);
+        }
+
+        gtag('js', new Date());
+        gtag('config', 'G-SX3SJWCLEY');
+    </script>
+
+</body>
+</html>

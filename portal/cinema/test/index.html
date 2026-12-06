@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#211812">
+    <title>MonkeyWatch</title>
+    <link id="favicon" rel="icon">
+
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+        color-scheme: dark;
+        --background: #17110d;
+        --surface: #211812;
+        --surface-2: #2b2018;
+        --surface-hover: #36271d;
+        --border: #493426;
+        --text: #f3e8dc;
+        --muted: #b19b88;
+        --accent: #a96f43;
+        --accent-hover: #bd8457;
+        --danger: #d47769;
+    }
+
+    body {
+        min-height: 100vh;
+        background: var(--background);
+        color: var(--text);
+        font: 14px Arial, Helvetica, sans-serif;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    input { outline: none; }
+    .hidden { display: none !important; }
+    .muted { color: var(--muted); }
+
+    .loading-screen {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--muted);
+        font-size: 14px;
+    }
+
+    .auth-screen {
+        position: relative;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 88px 20px 24px;
+    }
+
+    .auth-site-nav {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        min-height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 24px;
+        padding: 0 36px;
+        border-bottom: 1px solid var(--border);
+        background: #211812;
+    }
+
+    .auth-site-nav a {
+        color: var(--muted);
+        text-decoration: none;
+        font-weight: 700;
+        transition: color .15s;
+    }
+
+    .auth-site-nav a:hover,
+    .auth-site-nav a:focus-visible { color: var(--text); }
+
+    .auth-card {
+        width: 100%;
+        max-width: 420px;
+        padding: 32px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        text-align: center;
+        box-shadow: 0 20px 70px #0005;
+    }
+
+    .auth-heading { margin-top: 24px; font-size: 20px; }
+    .auth-description { margin: 10px 0 20px; color: var(--muted); line-height: 1.6; }
+    .auth-field { margin-top: 14px; text-align: left; }
+    .auth-field label { display: block; margin-bottom: 7px; color: var(--text); font-weight: 700; }
+    .auth-field .input { padding: 11px 12px; }
+    .auth-field-status { min-height: 16px; margin-top: 6px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .auth-submit { width: 100%; margin-top: 18px; padding: 12px; }
+    .auth-inline-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .auth-link { border: 0; padding: 0; background: transparent; color: #c18a5c; font: inherit; font-size: 12px; cursor: pointer; }
+    .auth-link:hover { text-decoration: underline; }
+    .auth-switch { margin-top: 18px; color: var(--muted); font-size: 12px; }
+    .auth-switch .auth-link { margin-left: 4px; font-size: 12px; font-weight: 700; }
+    .auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0 14px; color: #8d7969; font-size: 11px; }
+    .auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: var(--border); }
+    .auth-status { min-height: 18px; margin-top: 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+    .brand {
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -1.2px;
+    }
+
+    .brand span, .topbar-brand span { color: #c18a5c; }
+
+    .auth-description {
+        margin: 13px 0 28px;
+        color: var(--muted);
+        line-height: 1.6;
+    }
+
+    .google-button {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 13px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-2);
+        color: var(--text);
+        font-weight: 700;
+    }
+
+    .google-button:hover { background: var(--surface-hover); }
+    .google-button svg { width: 18px; height: 18px; flex: 0 0 18px; }
+
+    .button {
+        padding: 10px 15px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--surface-2);
+        color: var(--text);
+        transition: background .15s;
+    }
+
+    .button:hover { background: var(--surface-hover); }
+
+    .button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fffaf5;
+    }
+
+    .button.primary:hover { background: var(--accent-hover); }
+    .button.danger { color: #f19b8e; }
+
+    .icon-button {
+        width: 38px;
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-2);
+        color: var(--text);
+    }
+
+    .icon-button:hover { background: var(--surface-hover); }
+    .icon-button svg { width: 18px; height: 18px; }
+
+    .input {
+        width: 100%;
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: #17110d;
+        color: var(--text);
+    }
+
+    .input:focus { border-color: var(--accent); }
+    .input::placeholder { color: #8d7969; }
+
+    .lobby-screen { min-height: 100vh; }
+
+    .topbar {
+        min-height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px 35px;
+        border-bottom: 1px solid var(--border);
+        background: #211812;
+    }
+
+    .topbar-brand {
+        font-size: 23px;
+        font-weight: 800;
+        letter-spacing: -.8px;
+        white-space: nowrap;
+    }
+
+    .lobby-nav {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin-right: auto;
+        margin-left: 12px;
+    }
+    .lobby-nav a { color: var(--muted); text-decoration: none; font-weight: 700; }
+    .lobby-nav a:hover, .lobby-nav a:focus-visible { color: var(--text); }
+
+    .profile-area {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .profile-avatar {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--surface-hover);
+    }
+
+    .profile-name {
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-weight: 700;
+    }
+
+    .lobby-content {
+        width: 100%;
+        max-width: 1100px;
+        margin: auto;
+        padding: 55px 25px;
+    }
+
+    .welcome-title {
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -.8px;
+    }
+
+    .welcome-description {
+        margin-top: 9px;
+        color: var(--muted);
+    }
+
+    .lobby-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        margin-top: 35px;
+    }
+
+    .panel {
+        padding: 24px;
+        border: 1px solid var(--border);
+        border-radius: 11px;
+        background: var(--surface);
+    }
+
+    .panel h2 { font-size: 18px; margin-bottom: 9px; }
+
+    .panel p {
+        color: var(--muted);
+        line-height: 1.5;
+        margin-bottom: 20px;
+    }
+
+    .panel-input-row { display: flex; gap: 9px; }
+    .panel-input-row .input { flex: 1; }
+    .panel-input-row button { white-space: nowrap; }
+
+    .room-screen {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .room-topbar {
+        min-height: 65px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 12px 25px;
+        border-bottom: 1px solid var(--border);
+        background: #211812;
+    }
+
+    .room-heading {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        min-width: 0;
+    }
+
+    .room-heading h2 { font-size: 18px; }
+    .room-code { color: var(--muted); font-size: 12px; }
+    .room-actions { display: flex; gap: 8px; }
+
+    .room-layout {
+        width: 100%;
+        max-width: 1500px;
+        margin: auto;
+        padding: 22px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 310px;
+        gap: 20px;
+    }
+
+    .room-main { min-width: 0; }
+    .search-section { position: relative; margin-bottom: 16px; }
+    .search-row { display: flex; gap: 9px; }
+    .search-row .input { flex: 1; }
+
+    .search-results {
+        position: absolute;
+        z-index: 5;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        max-height: 360px;
+        overflow-y: auto;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: #241a13;
+    }
+
+    .result-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px;
+        border-bottom: 1px solid var(--border);
+        cursor: pointer;
+    }
+
+    .result-item:last-child { border-bottom: none; }
+    .result-item:hover { background: var(--surface-hover); }
+
+    .result-item img {
+        width: 42px;
+        height: 58px;
+        object-fit: cover;
+        border-radius: 5px;
+        background: var(--surface-2);
+    }
+
+    .result-item div { display: flex; flex-direction: column; gap: 6px; }
+    .result-item small { color: var(--muted); }
+
+    .player-container {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: #080604;
+    }
+
+    .player-container video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #080604;
+    }
+
+    .no-stream {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 9px;
+        color: var(--muted);
+        text-align: center;
+        padding: 20px;
+    }
+
+    .no-stream strong { color: var(--text); font-size: 18px; }
+
+    .player-controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+    }
+
+    .sync-status {
+        color: var(--muted);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .countdown-display {
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: var(--accent);
+        text-align: center;
+        padding: 8px 0;
+        width: 100%;
+    }
+
+    .room-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        min-width: 0;
+    }
+
+    .sidebar-panel {
+        padding: 17px;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: var(--surface);
+        min-width: 0;
+    }
+
+    .sidebar-panel h3 { font-size: 15px; margin-bottom: 14px; }
+
+    .members-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .member-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: var(--text);
+        min-width: 0;
+    }
+
+    .member-item img {
+        width: 32px !important;
+        height: 32px !important;
+        flex: 0 0 32px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--surface-hover);
+    }
+
+    .member-details {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+    }
+
+    .member-details strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 13px;
+    }
+
+    .member-details small { color: var(--muted); font-size: 11px; }
+
+    .chat-messages {
+        height: 260px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .chat-message {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 5px 0;
+        overflow-wrap: anywhere;
+        line-height: 1.4;
+    }
+
+    .chat-avatar {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--surface-hover);
+    }
+
+    .chat-message-content {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .chat-message-header {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .chat-message-header strong {
+        color: #c18a5c;
+        font-size: 13px;
+    }
+
+    .chat-message-header small {
+        color: var(--muted);
+        font-size: 10px;
+    }
+
+    .chat-message-text {
+        color: var(--text);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+
+    .chat-system-message {
+        text-align: center;
+        color: var(--muted);
+        font-size: 11px;
+        padding: 8px 4px;
+        opacity: .85;
+    }
+
+    .chat-input-row { display: flex; gap: 7px; }
+    .chat-input-row .input { flex: 1; }
+
+    .modal {
+        position: fixed;
+        z-index: 20;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: #080604c9;
+    }
+
+    .modal-card {
+        width: 100%;
+        max-width: 450px;
+        max-height: 90vh;
+        overflow-y: auto;
+        padding: 25px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #241a13;
+        box-shadow: 0 20px 70px #0008;
+    }
+
+    .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 22px;
+    }
+
+    .modal-header h2 { font-size: 20px; }
+
+    .modal-close {
+        width: 30px;
+        height: 30px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 24px;
+    }
+
+    .setting-group { margin-bottom: 17px; }
+
+    .setting-group label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--text);
+        font-weight: 700;
+    }
+
+    .setting-description {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .modal-buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        margin-top: 23px;
+    }
+
+    .status-message {
+        min-height: 18px;
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .account-settings-section {
+        margin-top: 26px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        text-align: left;
+    }
+    .account-settings-section h3 { margin-bottom: 14px; font-size: 15px; }
+    .account-settings-section .setting-group { margin-top: 14px; }
+    .account-settings-section .button { margin-top: 9px; }
+    .account-password-input { margin-top: 9px; }
+    .account-action-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .account-action-row .button { flex-shrink: 0; margin-top: 0; }
+    .account-action-row .setting-description { margin-top: 4px; }
+
+    .avatar-preview {
+        width: 82px;
+        height: 82px;
+        display: block;
+        margin: 0 auto 12px;
+        border: 2px solid var(--border);
+        border-radius: 50%;
+        object-fit: cover;
+        background: var(--surface-hover);
+    }
+
+    .avatar-file-row {
+        display: flex;
+        justify-content: center;
+        margin: 0 auto 20px;
+    }
+
+    .file-input-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .file-label {
+        display: inline-block;
+        padding: 8px 13px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        background: var(--surface-2);
+        color: var(--text);
+        cursor: pointer;
+    }
+
+    .file-label:hover { background: var(--surface-hover); }
+
+    .watch-layout {
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .episode-sidebar {
+        width: 190px;
+        min-width: 190px;
+        max-height: 100%;
+        padding: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        overflow-y: auto;
+    }
+
+    .episode-sidebar h3 {
+        margin-bottom: 12px;
+        font-size: 15px;
+    }
+
+    .episode-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        margin-top: 12px;
+    }
+
+    .episode-item {
+        padding: 10px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface-2);
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .episode-item:hover,
+    .episode-item.active {
+        background: var(--accent);
+    }
+
+    .watch-layout .player-container {
+        flex: 1;
+        min-width: 0;
+    }
+
+    @media (max-width: 850px) {
+        .room-layout { grid-template-columns: 1fr; }
+        .room-sidebar { display: grid; grid-template-columns: 1fr 1fr; }
+        .chat-panel { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 600px) {
+        .auth-site-nav { min-height: 58px; justify-content: center; padding: 0 18px; }
+        .auth-card { padding: 25px 20px; }
+        .auth-screen { padding-top: 76px; }
+        .topbar { padding: 10px 14px; flex-wrap: wrap; }
+        .lobby-nav { gap: 12px; margin-left: 0; }
+        .lobby-content { padding: 35px 15px; }
+        .lobby-grid { grid-template-columns: 1fr; }
+        .profile-name { display: none; }
+        .room-topbar { padding: 12px; }
+        .room-layout { padding: 12px; }
+        .room-sidebar { display: flex; }
+        .panel-input-row { flex-direction: column; }
+        .player-controls { align-items: flex-start; flex-direction: column; }
+        .room-heading { gap: 8px; flex-wrap: wrap; }
+        .room-heading h2 { width: 100%; }
+        .watch-layout { flex-direction: column; }
+        .episode-sidebar {
+            width: 100%;
+            min-width: 0;
+            max-height: 220px;
+        }
+    }
+
+    .topbar, .room-topbar { position: relative; z-index: 4; }
+    .auth-site-nav { z-index: 4; }
+
+    .jungle {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        height: 0;
+        pointer-events: none;
+    }
+
+    .jungle-vine {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 24px;
+        display: block;
+    }
+
+    .jungle-monkeys {
+        position: absolute;
+        top: 7px;
+        right: 48px;
+        display: flex;
+        gap: 26px;
+    }
+
+    .jungle-monkey {
+        width: 36px;
+        height: 54px;
+        transform-origin: 50% 0;
+        animation: jungle-swing 3s ease-in-out infinite alternate;
+    }
+
+    .jungle-monkey:nth-child(2) { animation-duration: 3.6s; animation-delay: -1.2s; }
+    .jungle-monkey:nth-child(3) { animation-duration: 2.7s; animation-delay: -.6s; }
+    .jungle-monkey svg { width: 100%; height: 100%; display: block; }
+
+    @keyframes jungle-swing {
+        from { transform: rotate(-10deg); }
+        to   { transform: rotate(10deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .jungle-monkey { animation: none; }
+    }
+
+    @media (max-width: 600px) {
+        .jungle-monkeys { right: 14px; gap: 14px; }
+    }
+
+    .room-layout { padding-top: 58px; }
+</style>
+</head>
+
+<body>
+
+    <section id="loadingScreen" class="loading-screen">
+        Loading MonkeyWatch...
+    </section>
+
+    <section id="authScreen" class="auth-screen hidden">
+        <nav class="auth-site-nav" aria-label="Main website navigation">
+            <a href="https://mariosnet.mooo.com/">Home</a>
+            <a href="https://mariosnet.mooo.com/portal">Portal</a>
+        </nav>
+
+        <div class="auth-card">
+            <div class="brand">Monkey<span>Watch</span></div>
+
+            <div id="signInView">
+                <h2 class="auth-heading">Sign in</h2>
+                <p class="auth-description">Sign in to watch together with your friends.</p>
+
+                <div class="auth-field">
+                    <label for="signInEmail">Email</label>
+                    <input id="signInEmail" class="input" type="email" placeholder="you@example.com" autocomplete="email">
+                </div>
+                <div class="auth-field">
+                    <label for="signInPassword">Password</label>
+                    <input id="signInPassword" class="input" type="password" placeholder="Your password" autocomplete="current-password">
+                </div>
+                <div class="auth-inline-row">
+                    <button id="forgotPasswordBtn" class="auth-link" type="button">Forgot password?</button>
+                </div>
+                <button id="signInBtn" class="button primary auth-submit" type="button">Sign in</button>
+                <p class="auth-switch">Don't have an account?<button id="showSignUpBtn" class="auth-link" type="button">Sign up</button></p>
+            </div>
+
+            <div id="signUpView" class="hidden">
+                <h2 class="auth-heading">Create an account</h2>
+                <p class="auth-description">Choose a username and create your account.</p>
+
+                <div class="auth-field">
+                    <label for="signUpUsernameInput">Username</label>
+                    <input id="signUpUsernameInput" class="input" type="text" placeholder="username" maxlength="20" autocomplete="username">
+                    <p id="signUpUsernameStatus" class="auth-field-status">3–20 characters: lowercase letters, numbers, and underscores.</p>
+                </div>
+                <div class="auth-field">
+                    <label for="signUpEmailInput">Email</label>
+                    <input id="signUpEmailInput" class="input" type="email" placeholder="you@example.com" autocomplete="email">
+                    <p id="signUpEmailStatus" class="auth-field-status"></p>
+                </div>
+                <div class="auth-field">
+                    <label for="signUpPasswordInput">Password</label>
+                    <input id="signUpPasswordInput" class="input" type="password" placeholder="At least 6 characters" minlength="6" autocomplete="new-password">
+                </div>
+                <button id="signUpBtn" class="button primary auth-submit" type="button">Create account</button>
+                <p class="auth-switch">Already have an account?<button id="backToSignInBtn" class="auth-link" type="button">Sign in</button></p>
+            </div>
+
+            <div class="auth-divider"><span>OR</span></div>
+            <button id="googleBtn" class="google-button" type="button">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.88c-.58 2.96-2.25 5.47-4.73 7.16l7.62 5.91c4.45-4.1 7.21-10.14 7.21-17.54Z"/>
+                    <path fill="#FBBC05" d="M10.54 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.53 2.56 10.78l7.98-6.19Z"/>
+                    <path fill="#34A853" d="M24 48c6.47 0 11.91-2.13 15.88-5.91l-7.62-5.91c-2.11 1.42-4.81 2.26-8.26 2.26-6.26 0-11.57-4.22-13.46-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/>
+                </svg>
+                <span>Continue with Google</span>
+            </button>
+            <p id="authStatus" class="auth-status" role="status" aria-live="polite"></p>
+        </div>
+    </section>
+
+    <section id="lobbyScreen" class="lobby-screen hidden">
+        <header class="topbar">
+            <div class="topbar-brand">Monkey<span>Watch</span></div>
+            <nav class="lobby-nav" aria-label="Main website navigation">
+                <a href="https://mariosnet.mooo.com/">Home</a>
+                <a href="https://mariosnet.mooo.com/portal">Portal</a>
+            </nav>
+
+            <div class="profile-area">
+                <img id="userAvatar" class="profile-avatar" src="" alt="Profile">
+                <span id="userName" class="profile-name">User</span>
+
+                <button id="profileSettingsBtn" class="icon-button" title="Edit profile" aria-label="Edit profile" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
+                    </svg>
+                </button>
+
+                <button id="tabSettingsBtn" class="icon-button" title="Website settings" aria-label="Website settings" type="button">🌣</button>
+
+                <button id="signOutBtn" class="button" type="button">Sign out</button>
+            </div>
+        </header>
+
+        <main class="lobby-content">
+            <h1 class="welcome-title">Welcome to MonkeyWatch</h1>
+            <p class="welcome-description">Create a room or join your friends.</p>
+
+            <div class="lobby-grid">
+                <div class="panel">
+                    <h2>Create a room</h2>
+                    <p>Start a new room and invite your friends using its code.</p>
+                    <button id="createRoomBtn" class="button primary" type="button">Create room</button>
+                </div>
+
+                <div class="panel">
+                    <h2>Join a room</h2>
+                    <p>Enter a room code to join an existing session.</p>
+                    <div class="panel-input-row">
+                        <input id="roomCodeInput" class="input" type="text" placeholder="Enter room code" maxlength="12">
+                        <button id="joinRoomBtn" class="button primary" type="button">Join</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <section id="roomScreen" class="room-screen hidden">
+        <header class="room-topbar">
+            <div class="room-heading">
+                <h2>MonkeyWatch</h2>
+                <span class="room-code">Room: <strong id="roomCodeDisplay">------</strong></span>
+                <button id="copyCodeBtn" class="button" type="button">Copy code</button>
+            </div>
+            <div class="room-actions">
+                <button id="leaveRoomBtn" class="button danger" type="button">Leave room</button>
+            </div>
+        </header>
+
+        <main class="room-layout">
+            <div class="room-main">
+                <div class="search-section">
+                    <div class="search-row">
+                        <input id="searchInput" class="input" type="text" placeholder="Search movies and TV shows...">
+                        <button id="searchBtn" class="button primary" type="button">Search</button>
+                    </div>
+                    <div id="searchResults" class="search-results hidden"></div>
+                </div>
+
+                <div class="watch-layout">
+                    <aside id="episodeSidebar" class="episode-sidebar hidden">
+                        <h3>Episodes</h3>
+
+                        <select id="seasonSelect" class="input">
+                            <option value="">Select season</option>
+                        </select>
+
+                        <div id="episodeList" class="episode-list">
+                            <span class="muted">Select a season.</span>
+                        </div>
+                    </aside>
+
+                    <div class="player-container">
+                        <video id="videoPlayer" class="hidden" controls playsinline></video>
+                        <iframe id="embeddedPlayer" class="hidden" allowfullscreen allow="autoplay; fullscreen" style="width:100%;height:100%;border:none;position:absolute;inset:0;"></iframe>
+
+                        <div id="noStream" class="no-stream">
+                            <strong>Nothing playing</strong>
+                            <span>Search for a movie or TV show to get started.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="player-controls">
+                    <span id="syncStatus" class="sync-status">Waiting for playback...</span>
+                    <button id="syncBtn" class="button" type="button">Sync with host</button>
+                    <button id="startTogetherBtn" class="button" type="button">▶ Start Together</button>
+                    <div id="countdownDisplay" class="countdown-display hidden"></div>
+                </div>
+            </div>
+
+            <aside class="room-sidebar">
+                <div class="sidebar-panel">
+                    <h3>Members</h3>
+                    <div id="membersList" class="members-list"><span class="muted">Loading members...</span></div>
+                </div>
+
+                <div class="sidebar-panel chat-panel">
+                    <h3>Room chat</h3>
+                    <div id="chatMessages" class="chat-messages"></div>
+                    <div class="chat-input-row">
+                        <input id="chatInput" class="input" type="text" placeholder="Write a message..." maxlength="500">
+                        <button id="chatSendBtn" class="button primary" type="button">Send</button>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </section>
+
+    <div id="profileSettingsModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Edit profile</h2>
+                <button class="modal-close" id="closeProfileSettings" aria-label="Close" type="button">×</button>
+            </div>
+
+            <img id="profileAvatarPreview" class="avatar-preview" src="" alt="Avatar preview">
+
+            <div class="avatar-file-row">
+                <input id="profileAvatarFileInput" class="file-input-hidden" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                <label for="profileAvatarFileInput" class="file-label">Browse files</label>
+            </div>
+            <p id="profileAvatarFileName" class="setting-description" style="text-align:center; margin-top:-12px; margin-bottom:18px;">No new picture selected.</p>
+
+            <div class="setting-group">
+                <label for="profileNameInput">Display name</label>
+                <input id="profileNameInput" class="input" type="text" maxlength="30" placeholder="Your display name">
+            </div>
+
+            <div class="setting-group">
+                <label for="profileUsernameInput">Username</label>
+                <input id="profileUsernameInput" class="input" type="text" maxlength="20" placeholder="username" autocomplete="off">
+                <p id="profileUsernameStatus" class="setting-description">3–20 characters: lowercase letters, numbers, and underscores.</p>
+            </div>
+
+            <div class="modal-buttons">
+                <button id="closeProfileSettingsBottom" class="button" type="button">Cancel</button>
+                <button id="saveProfileBtn" class="button primary" type="button">Save changes</button>
+            </div>
+
+            <div class="account-settings-section">
+                <h3>Account settings</h3>
+                <p id="accountEmailLabel" class="setting-description">Signed in with your account email.</p>
+
+                <div class="setting-group">
+                    <label for="newAccountEmailInput">Change email</label>
+                    <input id="newAccountEmailInput" class="input" type="email" placeholder="New email address" autocomplete="email">
+                    <input id="accountReauthPasswordInput" class="input account-password-input" type="password" placeholder="Current password (email accounts)" autocomplete="current-password">
+                    <button id="changeAccountEmailBtn" class="button" type="button">Send email change link</button>
+                </div>
+
+                <div class="setting-group account-action-row">
+                    <div>
+                        <strong>Google account</strong>
+                        <p id="googleLinkStatus" class="setting-description">Check connection status.</p>
+                    </div>
+                    <button id="linkGoogleBtn" class="button" type="button">Link Google</button>
+                </div>
+
+                <div class="setting-group account-action-row">
+                    <div>
+                        <strong>Password</strong>
+                        <p class="setting-description">Send a password reset link to your current email.</p>
+                    </div>
+                    <button id="resetAccountPasswordBtn" class="button" type="button">Reset password</button>
+                </div>
+            </div>
+
+            <div id="profileSettingsStatus" class="status-message" role="status"></div>
+        </div>
+    </div>
+
+    <div id="tabSettingsModal" class="modal hidden">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Website settings</h2>
+                <button id="closeTabSettings" class="modal-close" aria-label="Close" type="button">×</button>
+            </div>
+
+            <div class="setting-group">
+                <label for="tabTitleInput">Tab title</label>
+                <input id="tabTitleInput" class="input" type="text" placeholder="MonkeyWatch" maxlength="60">
+            </div>
+
+            <div class="setting-group">
+                <label for="tabIconUrlInput">Tab icon URL</label>
+                <input id="tabIconUrlInput" class="input" type="url" placeholder="https://example.com/icon.png">
+            </div>
+
+            <div class="setting-group">
+                <label for="tabIconFileInput">Or upload an icon</label>
+                <input id="tabIconFileInput" class="input" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/x-icon">
+                <p class="setting-description">Maximum file size: 1 MB. This setting lasts for this browser tab session.</p>
+            </div>
+
+            <div id="localUrlStatus" class="status-message" role="status"></div>
+
+            <div class="modal-buttons">
+                <button id="resetTabSettingsBtn" class="button danger" type="button">Reset</button>
+                <button id="closeTabSettingsBottom" class="button" type="button">Cancel</button>
+                <button id="saveTabSettingsBtn" class="button primary" type="button">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const $ = id => document.getElementById(id);
+        const favicon = $('favicon');
+        const originalTitle = 'MonkeyWatch';
+
+        const loadingScreen = $('loadingScreen');
+        const appScreens = [
+            $('authScreen'),
+            $('lobbyScreen'),
+            $('roomScreen')
+        ];
+
+        const screenObserver = new MutationObserver(() => {
+            const screenIsVisible = appScreens.some(screen =>
+                screen && !screen.classList.contains('hidden')
+            );
+            if (screenIsVisible) loadingScreen?.classList.add('hidden');
+        });
+
+        appScreens.forEach(screen => {
+            if (screen) {
+                screenObserver.observe(screen, {
+                    attributes: true,
+                    attributeFilter: ['class']
+                });
+            }
+        });
+
+        function closeModal(id) {
+            $(id)?.classList.add('hidden');
+        }
+
+        $('tabSettingsBtn').addEventListener('click', () => {
+            $('tabSettingsModal').classList.remove('hidden');
+        });
+
+        $('profileSettingsBtn').addEventListener('click', () => {
+            $('profileSettingsModal').classList.remove('hidden');
+        });
+
+        $('closeTabSettings').addEventListener('click', () => closeModal('tabSettingsModal'));
+        $('closeTabSettingsBottom').addEventListener('click', () => closeModal('tabSettingsModal'));
+        $('closeProfileSettings').addEventListener('click', () => closeModal('profileSettingsModal'));
+        $('closeProfileSettingsBottom').addEventListener('click', () => closeModal('profileSettingsModal'));
+
+        $('tabSettingsModal').addEventListener('click', event => {
+            if (event.target === $('tabSettingsModal')) closeModal('tabSettingsModal');
+        });
+
+        $('profileSettingsModal').addEventListener('click', event => {
+            if (event.target === $('profileSettingsModal')) closeModal('profileSettingsModal');
+        });
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                closeModal('tabSettingsModal');
+                closeModal('profileSettingsModal');
+            }
+        });
+
+        $('saveTabSettingsBtn').addEventListener('click', async () => {
+            const status = $('localUrlStatus');
+            const title = $('tabTitleInput').value.trim();
+            const iconUrl = $('tabIconUrlInput').value.trim();
+            const file = $('tabIconFileInput').files[0];
+            let icon = iconUrl;
+
+            if (file) {
+                if (file.size > 1024 * 1024 || !file.type.startsWith('image/')) {
+                    status.textContent = 'Choose an image smaller than 1 MB.';
+                    return;
+                }
+                try {
+                    icon = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(file);
+                    });
+                } catch {
+                    status.textContent = 'Could not read the selected image.';
+                    return;
+                }
+            }
+
+            if (iconUrl) {
+                try {
+                    const parsed = new URL(iconUrl);
+                    if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error();
+                } catch {
+                    status.textContent = 'Enter a valid icon URL.';
+                    return;
+                }
+            }
+
+            document.title = title || originalTitle;
+
+            if (icon) {
+                favicon.href = icon;
+                sessionStorage.setItem('monkeyWatchTabIcon', icon);
+            } else {
+                favicon.removeAttribute('href');
+                sessionStorage.removeItem('monkeyWatchTabIcon');
+            }
+
+            sessionStorage.setItem('monkeyWatchTabTitle', document.title);
+            status.textContent = 'Tab settings applied for this session.';
+            closeModal('tabSettingsModal');
+        });
+
+        $('resetTabSettingsBtn').addEventListener('click', () => {
+            document.title = originalTitle;
+            favicon.removeAttribute('href');
+            sessionStorage.removeItem('monkeyWatchTabTitle');
+            sessionStorage.removeItem('monkeyWatchTabIcon');
+            $('tabTitleInput').value = '';
+            $('tabIconUrlInput').value = '';
+            $('tabIconFileInput').value = '';
+            $('localUrlStatus').textContent = 'Tab settings reset.';
+        });
+
+        const savedTitle = sessionStorage.getItem('monkeyWatchTabTitle');
+        const savedIcon = sessionStorage.getItem('monkeyWatchTabIcon');
+
+        if (savedTitle) document.title = savedTitle;
+        if (savedIcon) favicon.href = savedIcon;
+
+        (() => {
+            const monkeySvg = `
+<svg viewBox="0 0 40 60" aria-hidden="true">
+  <path d="M20 0 C29 3 29 12 21 15" fill="none" stroke="#6b4226" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="14" cy="16" rx="3" ry="2" fill="#6b4226"/>
+  <ellipse cx="26" cy="16" rx="3" ry="2" fill="#6b4226"/>
+  <ellipse cx="20" cy="25" rx="7" ry="10" fill="#8a5a36"/>
+  <ellipse cx="20" cy="26" rx="4" ry="6" fill="#d9b08c"/>
+  <path d="M14 31 L9 45" stroke="#8a5a36" stroke-width="4" stroke-linecap="round"/>
+  <path d="M26 31 L31 45" stroke="#8a5a36" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="11" cy="50" r="3.5" fill="#8a5a36"/>
+  <circle cx="29" cy="50" r="3.5" fill="#8a5a36"/>
+  <circle cx="11" cy="50" r="1.8" fill="#d9b08c"/>
+  <circle cx="29" cy="50" r="1.8" fill="#d9b08c"/>
+  <circle cx="20" cy="47" r="9" fill="#8a5a36"/>
+  <ellipse cx="20" cy="44" rx="6" ry="4.5" fill="#d9b08c"/>
+  <circle cx="17" cy="50" r="1.2" fill="#2a1a10"/>
+  <circle cx="23" cy="50" r="1.2" fill="#2a1a10"/>
+  <path d="M18 42 Q20 40 22 42" fill="none" stroke="#2a1a10" stroke-width="1" stroke-linecap="round"/>
+</svg>`;
+
+            let n = 0;
+            document.querySelectorAll('.topbar, .room-topbar, .auth-site-nav').forEach(bar => {
+                const id = `vinePattern${n++}`;
+                const jungle = document.createElement('div');
+                jungle.className = 'jungle';
+                jungle.setAttribute('aria-hidden', 'true');
+                jungle.innerHTML = `
+<svg class="jungle-vine">
+  <defs>
+    <pattern id="${id}" width="160" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 6 Q40 12 80 6 T160 6" fill="none" stroke="#5a7a3c" stroke-width="3" stroke-linecap="round"/>
+      <path d="M24 9 q4 9 12 8 q-2 -8 -12 -8z" fill="#6f9a4a"/>
+      <path d="M104 6 q4 9 12 8 q-2 -8 -12 -8z" fill="#5f8a45"/>
+      <path d="M60 9 q-3 7 1 12" fill="none" stroke="#5a7a3c" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M140 9 q3 7 -1 11" fill="none" stroke="#5a7a3c" stroke-width="1.5" stroke-linecap="round"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="24" fill="url(#${id})"/>
+</svg>
+<div class="jungle-monkeys">
+  <div class="jungle-monkey">${monkeySvg}</div>
+  <div class="jungle-monkey">${monkeySvg}</div>
+  <div class="jungle-monkey">${monkeySvg}</div>
+</div>`;
+                bar.appendChild(jungle);
+            });
+        })();
+    </script>
+
+    <script type="module" src="./app.js"></script>
+</body>
+</html>

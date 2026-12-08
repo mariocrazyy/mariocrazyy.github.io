@@ -1,0 +1,8 @@
+[
+  {
+    "slug": "chromified-ublock",
+    "name": "Chromified uBlock",
+    "description": "uBlock ORIGIN made for Chromium browsers with some customization",
+    "path": "./chromified-ublock/"
+  }
+]

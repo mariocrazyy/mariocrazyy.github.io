@@ -1,0 +1,55 @@
+WestPlay Licence
+
+Copyright (c) 2026 WestPlay. All rights reserved.
+
+This licence covers WestPlay from version 3.0.0-beta.1 on: its programs (the app, the game plugin, the map builder
+and the probe), its screens mod, its pictures, sounds and words, and everything else its installer brings
+("WestPlay"). Versions up to 2.4.1 were published under the GNU General Public License, version 3 or later, and stay
+under it.
+
+1. Using WestPlay
+
+   You may download, install and use WestPlay for free, on your own computers, with Euro Truck Simulator 2 and
+   American Truck Simulator, privately or in videos and streams of your game.
+
+2. What you may not do
+
+   Unless WestPlay's author has agreed to it in writing, you may not:
+
+   a. copy WestPlay or any part of it, except to install it and keep a backup;
+   b. share WestPlay's installer or files anywhere but through WestPlay's own releases
+      (https://github.com/enes-less/WestPlay/releases), or sell, rent or lend them;
+   c. change WestPlay, or make anything from it or from any part of it;
+   d. take WestPlay apart (decompile, disassemble or reverse engineer it), except as far as the law where you live
+      allows it despite this licence;
+   e. use WestPlay's code, pictures, sounds or words in anything else;
+   f. remove or change WestPlay's name, its copyright notices or this licence.
+
+3. Other people's parts
+
+   WestPlay includes libraries and works by others, each under its own licence: THIRD_PARTY_LICENSES.md and
+   THIRD_PARTY_NOTICES.md, installed with WestPlay, name them. For those parts, their own licences apply, and nothing
+   here takes away what they allow.
+
+4. Names
+
+   WestPlay isn't affiliated with or endorsed by Apple, SCS Software, Spotify, Google or the truck makers. Their names
+   and logos are their owners' trademarks, used only to name what WestPlay works with.
+
+5. No warranty
+
+   WestPlay is given as it is, without any warranty, express or implied, including of merchantability, fitness for a
+   particular purpose or non-infringement. You use it at your own risk.
+
+6. No liability
+
+   As far as the law allows, WestPlay's author isn't liable for any damage or loss from using WestPlay or from not
+   being able to use it, including to your game, your saves or your computer.
+
+7. Ending
+
+   If you break this licence, your right to use WestPlay ends, and you must delete your copies of it.
+
+8. Changes
+
+   A later version of WestPlay may come with a different licence; it applies to that version.

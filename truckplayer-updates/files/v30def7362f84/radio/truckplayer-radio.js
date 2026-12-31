@@ -80,6 +80,9 @@ let lastPlayingSent = null;
 let lastOpenSent = null;
 let lastXSent = null;
 let lastZSent = null;
+// Per-app boost settings posted by the cabin page (Safari's pages poll this: their webviews can't be
+// messaged with a boost command, so the page script reads it here). { gain, bass, at }
+const boostState = {};
 
 function playing() { return Date.now() - tap.lastAt < 800; }
 function position() {
@@ -171,12 +174,33 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(204); res.end();
     return;
   }
+  if (req.method === 'POST' && url.pathname === '/boost') {
+    const body = await readBody(req, 4096);
+    try {
+      const p = JSON.parse((body || Buffer.alloc(0)).toString('utf8'));
+      const app = String(p.app || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      if (app) {
+        const gain = Math.min(5, Math.max(0.5, Number(p.gain) || 1));
+        const bass = Math.min(128, Math.max(0, Math.round(Number(p.bass) || 0)));
+        boostState[app] = { gain, bass: bass > 0 ? Math.max(24, bass) : 0, at: Date.now() };
+      }
+    } catch {}
+    res.writeHead(204); res.end();
+    return;
+  }
+  if (req.method === 'GET' && url.pathname === '/boost') {
+    const app = String(url.searchParams.get('app') || '').toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    const cur = boostState[app];
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(cur ? { app, gain: cur.gain, bass: cur.bass } : { app, gain: 1, bass: 0 }));
+    return;
+  }
   if (url.pathname === '/status') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({
       ok: true, pid: process.pid, relay: cfg.relay, relayTarget: currentTarget || null, lookup: LOOKUP_URL ? true : false, connected, room: cfg.room, name: cfg.name, id: cfg.id,
       send: cfg.send, receive: cfg.receive, playing: playing(), tapAgeMs: tap.lastAt ? Date.now() - tap.lastAt : null,
-      pos: position(), keys: { open: windowOpen(), fresh: Date.now() - keys.at < 4000 },
+      pos: position(), keys: { open: windowOpen(), fresh: Date.now() - keys.at < 4000 }, boosts: boostState,
       peers: [...peers.values()].map((p) => ({ id: p.id, name: p.name, x: p.x, z: p.z, open: p.open, playing: p.playing })),
     }));
     return;
